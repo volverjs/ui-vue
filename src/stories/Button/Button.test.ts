@@ -58,6 +58,13 @@ export async function defaultTest(
     } else {
         await expect(element).toBeClicked()
 
+        // a toggle pressed by the click, whether it writes its name or its
+        // `value` in the model
+        if (args.toggle) {
+            await expect(element).toHaveAttribute('aria-pressed', 'true')
+            await expect(element).toHaveClass('pressed')
+        }
+
         // link
         if (args.href) {
             await expect(element).toHaveProperty('href')
@@ -74,8 +81,9 @@ export async function defaultTest(
 /**
  * A button whose `pressed` follows a state of the page, as the toggle of a
  * header: `aria-pressed` reads `"false"`, `"true"`, then `"false"` again.
- * Vue set `aria-pressed` as a property, so the first render had none and a
- * toggle switched off kept `aria-pressed=""`, which reads as no state at all.
+ * A `pressed` of `false` rendered no `aria-pressed`, so the first render had
+ * none and a toggle switched off kept `aria-pressed=""`, which reads as no
+ * state at all. `ariaRemovedTest` covers the attribute leaving on its own.
  */
 export async function pressedChangeTest({ canvasElement }: PlayAttributes) {
     const element = await within(canvasElement).findByTestId('element')
@@ -95,17 +103,20 @@ export async function pressedChangeTest({ canvasElement }: PlayAttributes) {
 }
 
 /**
- * An `aria-label` set back to `undefined` leaves the button: Vue set it as a
- * property, which an `undefined` turns into `aria-label=""`, an empty name.
+ * An `aria-label` and a `pressed` set back to `undefined` leave the button:
+ * Vue set them as properties, which an `undefined` turns into an empty
+ * attribute, `aria-label=""` an empty name and `aria-pressed=""` no state.
  */
-export async function ariaLabelRemovedTest({ canvasElement }: PlayAttributes) {
+export async function ariaRemovedTest({ canvasElement }: PlayAttributes) {
     const canvas = within(canvasElement)
     const element = await canvas.findByTestId('element')
 
     await expect(element).toHaveAttribute('aria-label', 'Mute the notifications')
+    await expect(element).toHaveAttribute('aria-pressed', 'true')
 
-    await userEvent.click(await canvas.findByTestId('remove-label'))
+    await userEvent.click(await canvas.findByTestId('remove'))
     await expect(element).not.toHaveAttribute('aria-label')
+    await expect(element).not.toHaveAttribute('aria-pressed')
     await expect(element).toHaveAccessibleName('Mute')
     await expect(element).toHaveNoViolations()
 }

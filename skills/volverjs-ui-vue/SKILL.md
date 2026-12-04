@@ -172,8 +172,11 @@ Slots: `default` (replaces the whole inner content), `before`, `label`, `after`,
 state is announced too ("toggle button, not pressed"). A button that is not a toggle leaves `pressed`
 unset and renders no `aria-pressed`: `:pressed="false"` on a plain button turns it into a toggle for a
 screen reader. A VvButton with `toggle`, and every button of a VvButtonGroup with `toggle`, renders
-`aria-pressed` on its own. A VvDropdownAction never does, and a dropdown trigger says it is open
-through `aria-expanded`; the `pressed` class still follows the prop and the open dropdown.
+`aria-pressed` on its own: it is pressed when the model holds the value its click writes, its
+`value`, or its `name` when it has none. A menu item (VvDropdownAction, VvNavItem) never renders
+`aria-pressed`, whatever `pressed` says. A dropdown trigger takes no `aria-pressed` from the open
+state, which it says through `aria-expanded`, though a `pressed` or `toggle` of its own still
+renders one; the `pressed` class follows the prop and the open dropdown.
 
 ### Groups: the parent owns the state
 
