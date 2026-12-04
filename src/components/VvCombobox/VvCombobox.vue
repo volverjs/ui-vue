@@ -89,19 +89,34 @@ watch(focusedWithin, (newValue) => {
 })
 
 // search
-const searchText = defineModel('search', {
+const searchModel = defineModel('search', {
     type: String,
     default: '',
     required: false,
 })
+// The text in the field. The model follows it after `debounceSearch`: bound
+// to the field, the model emitted `update:search` at every key, and the
+// debounced text emitted it once more.
+const searchText = ref(searchModel.value)
 const debouncedSearchText = refDebounced(
     searchText,
     computed(() => Number(props.debounceSearch)),
 )
-watch(debouncedSearchText, () => {
-    emit('update:search', debouncedSearchText.value)
+watch(searchModel, (value) => {
+    // the parent taking the text it was given: the field may hold more by now
+    if (value === debouncedSearchText.value) {
+        return
+    }
+    searchText.value = value
+})
+watch(debouncedSearchText, (value) => {
+    // a text the model already holds came from the parent
+    if (value === searchModel.value) {
+        return
+    }
+    searchModel.value = value
     // DEPRECATED: Must be removed in the future
-    emit('change:search', debouncedSearchText.value)
+    emit('change:search', value)
 })
 
 // expanded
@@ -439,7 +454,8 @@ function onInput(option: string | Option) {
  */
 function onClear() {
     localModelValue.value = []
-    emit('update:search', '')
+    searchText.value = ''
+    searchModel.value = ''
     emit('clear')
 }
 

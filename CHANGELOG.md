@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.0.33]
+
+### Changed
+
+- A consumer of `VvCombobox` bound with `v-model:search` and a `debounceSearch` gets the text typed after the delay it asked for, as documented, and no longer at every key (see the fix below).
+- The clear action of `VvCombobox` empties the search field too. It emitted `update:search` with an empty text and left the field alone, so the text typed stayed there unless the parent bound `v-model:search`; it now empties the field and the model, and emits `update:search` only when the search held a text.
+
+### Fixed
+
+- `VvCombobox` emits `update:search` once for every change of the text typed, after `debounceSearch`. The search field was bound to the model, so `update:search` went out at every key, and the watcher on the debounced text emitted it once more when the delay was over: a consumer that looks records up on `update:search` sent a request for every key, and then a second one for the last text. The field now keeps the text typed, and the model follows it after the delay. With `debounceSearch` at 0, its default, the model still follows every key, without the second emit. `change:search`, deprecated, goes out with it. A text the parent sets reaches the field at once and is no longer emitted back after the delay, and the clear action empties the search field (see above). A `DebouncedSearch` story types four letters with a delay of 300ms and counts one `update:search`, after the delay; without the fix it counts five.
+
 ## [0.0.32] - 2026-11-27
 
 ### Changed

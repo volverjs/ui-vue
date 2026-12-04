@@ -8,6 +8,7 @@ import {
     ariaDescribedbyTest,
     ariaLabelTest,
     autoOpenEscapeTest,
+    debouncedSearchTest,
     defaultTest,
     focusMovedWhileOpeningTest,
     keyboardTest,
@@ -122,6 +123,31 @@ export const Searchable: Story = {
         searchable: true,
         searchPlaceholder: 'Search...',
     },
+}
+
+/**
+ * `update:search` follows `debounceSearch`: four letters typed within the
+ * delay reach the consumer once, as the whole text, after the delay.
+ */
+export const DebouncedSearch: Story = {
+    args: {
+        ...defaultArgs,
+        searchable: true,
+        debounceSearch: 300,
+    },
+    render: args => ({
+        components: { VvCombobox },
+        setup() {
+            const searches = ref<string[]>([])
+            return { args, inputValue: ref(), searches }
+        },
+        template: /* html */ `
+			<vv-combobox v-bind="args" v-model="inputValue" data-testId="element" @update:search="searches.push($event)" />
+			<div>Searches: <span data-testId="searches">{{ searches.length }}</span></div>
+			<div>Last search: <span data-testId="search">{{ searches.at(-1) }}</span></div>
+		`,
+    }),
+    play: debouncedSearchTest,
 }
 
 /**

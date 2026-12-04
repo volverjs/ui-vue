@@ -4,6 +4,7 @@ import { defaultTest as selectDefaultTest } from '@/stories/Select/Select.test'
 import { expect } from '@/test/expect'
 import { tab } from '@/test/keyboard'
 import { sleep } from '@/test/sleep'
+import { inBothThemes } from '@/test/theme'
 
 export async function defaultTest({ canvasElement, args }: PlayAttributes) {
     // native
@@ -279,4 +280,32 @@ export async function shiftTabOutTest({ canvasElement, args }: PlayAttributes) {
     await expect(previous).toHaveFocus()
     await sleep(100)
     await expect(combobox).toHaveAttribute('aria-expanded', 'false')
+}
+
+/**
+ * Four letters typed within `debounceSearch` reach the consumer once, after
+ * the delay: the model emitted `update:search` at every key, and the watcher
+ * on the debounced text emitted it once more, five in all.
+ */
+export async function debouncedSearchTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const element = await canvas.findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const searches = canvas.getByTestId('searches')
+    const search = () =>
+        element.querySelector<HTMLInputElement>('input[type="search"]')
+
+    await userEvent.click(combobox)
+    await waitFor(() => expect(search()).toHaveFocus())
+    await userEvent.keyboard('Opti')
+    await expect(search()).toHaveValue('Opti')
+    const beforeTheDelay = searches.textContent
+
+    await sleep(500)
+    await expect(searches).toHaveTextContent('1')
+    await expect(canvas.getByTestId('search')).toHaveTextContent('Opti')
+    // and nothing while the user was still typing
+    await expect(beforeTheDelay).toBe('0')
+
+    await inBothThemes(() => expect(element).toHaveNoViolations())
 }
