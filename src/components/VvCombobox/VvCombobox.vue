@@ -522,7 +522,12 @@ function onInput(option: string | Option) {
 function onClear() {
     localModelValue.value = []
     searchText.value = ''
-    searchModel.value = ''
+    // the debounced text finds the model empty already: tell it here
+    if (searchModel.value) {
+        searchModel.value = ''
+        // DEPRECATED: Must be removed in the future
+        emit('change:search', '')
+    }
     emit('clear')
 }
 

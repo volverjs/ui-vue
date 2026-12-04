@@ -522,3 +522,36 @@ export async function focusOnHoverTouchTest({ canvasElement }: PlayAttributes) {
 
     await inBothThemes(() => expect(element).toHaveNoViolations())
 }
+
+/**
+ * The clear action empties a search the consumer holds, and tells it through
+ * the deprecated `change:search` as well as `update:search`.
+ */
+export async function clearSearchTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const element = await canvas.findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const search = () =>
+        element.querySelector<HTMLInputElement>('input[type="search"]')
+
+    await userEvent.click(combobox)
+    await waitFor(() => expect(search()).toHaveFocus())
+    await userEvent.keyboard('Opti')
+    await sleep(500)
+    await expect(canvas.getByTestId('search')).toHaveTextContent('Opti')
+    await expect(canvas.getByTestId('changes')).toHaveTextContent('Opti')
+    await userEvent.click(combobox)
+    await waitFor(() =>
+        expect(combobox).toHaveAttribute('aria-expanded', 'false'),
+    )
+
+    await userEvent.click(
+        element.querySelector('.vv-select__action') as HTMLElement,
+    )
+    await sleep(500)
+    await expect(canvas.getByTestId('value')).toHaveTextContent('')
+    await expect(canvas.getByTestId('search')).toHaveTextContent('')
+    await expect(canvas.getByTestId('changes')).toHaveTextContent('Opti|')
+
+    await inBothThemes(() => expect(element).toHaveNoViolations())
+}

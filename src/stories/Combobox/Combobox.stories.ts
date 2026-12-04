@@ -8,6 +8,7 @@ import {
     ariaDescribedbyTest,
     ariaLabelTest,
     autoOpenEscapeTest,
+    clearSearchTest,
     debouncedSearchTest,
     defaultTest,
     focusMovedWhileOpeningTest,
@@ -158,6 +159,40 @@ export const DebouncedSearch: Story = {
 export const FocusMovedWhileOpening: Story = {
     ...Searchable,
     play: focusMovedWhileOpeningTest,
+}
+
+/**
+ * The clear action empties the search the consumer holds, which hears it
+ * through `update:search` and the deprecated `change:search` alike.
+ */
+export const ClearSearch: Story = {
+    args: {
+        ...defaultArgs,
+        searchable: true,
+        keepSearch: true,
+        showClearAction: true,
+        debounceSearch: 300,
+    },
+    render: args => ({
+        components: { VvCombobox },
+        setup() {
+            const changes = ref<string[]>([])
+            return { args, inputValue: ref('Option 1'), search: ref(''), changes }
+        },
+        template: /* html */ `
+			<vv-combobox
+				v-bind="args"
+				v-model="inputValue"
+				v-model:search="search"
+				data-testId="element"
+				@change:search="changes.push($event)"
+			/>
+			<div>Value: <span data-testId="value">{{ inputValue }}</span></div>
+			<div>Search: <span data-testId="search">{{ search }}</span></div>
+			<div>Changes: <span data-testId="changes">{{ changes.join('|') }}</span></div>
+		`,
+    }),
+    play: clearSearchTest,
 }
 
 /**
