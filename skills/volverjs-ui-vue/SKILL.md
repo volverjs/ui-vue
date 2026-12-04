@@ -222,8 +222,8 @@ A standalone `VvCheckbox` bound to a boolean needs both values, otherwise the un
 <VvCombobox v-model="tags" name="tags" label="Tags" :options="allTags" multiple badges addable />
 ```
 
-`VvCombobox` emits `update:search` (use `v-model:search`) once per change of the text typed, after
-`debounceSearch`: with a delay the model gets the text after it, not at every key. Its default
+`VvCombobox` emits `update:search` (use `v-model:search`) once, with the latest text typed, when
+`debounceSearch` is over: the keys typed within the delay make a single update. Its default
 filter searches the label and the description, ignoring accents and case; pass a `searchFunction`
 for async filtering. It renders a `VvSelect` when `native` is true. Slots: `option`
 (`{ option, selectedOptions, selected, disabled, description, avatar, icon }`), `option-group`,
