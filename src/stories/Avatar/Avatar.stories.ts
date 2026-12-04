@@ -68,6 +68,7 @@ export const Name: Story = {
 				/>
 				<vv-avatar v-bind="args" name="Mario Rossi" img-src="https://i.pravatar.cc/300" data-testId="image" />
 				<vv-avatar v-bind="args" name="Mario Rossi" data-testId="slot">VV</vv-avatar>
+				<vv-avatar v-bind="args" name="Mario Rossi" img-src="https://i.pravatar.cc/300" data-testId="slot-over-image">VV</vv-avatar>
 			</div>
 		`,
     }),

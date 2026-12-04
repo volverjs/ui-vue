@@ -68,5 +68,11 @@ export async function nameTest({ canvasElement }: PlayAttributes) {
     // and so does the slot
     await expect(canvas.getByTestId('slot')).toHaveTextContent('VV')
 
+    // a slot over an image takes its place, and the name with it
+    const slotOverImage = canvas.getByTestId('slot-over-image')
+    await expect(slotOverImage.querySelector('img')).toBeNull()
+    await expect(slotOverImage).toHaveAttribute('role', 'img')
+    await expect(slotOverImage).toHaveAttribute('aria-label', 'Mario Rossi')
+
     await inBothThemes(() => expect(element).toHaveNoViolations())
 }
