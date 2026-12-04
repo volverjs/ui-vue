@@ -309,3 +309,39 @@ export async function debouncedSearchTest({ canvasElement }: PlayAttributes) {
 
     await inBothThemes(() => expect(element).toHaveNoViolations())
 }
+
+// What the browser fires when a pointer enters an element: the pointer event,
+// then the compatibility `mouseenter`, which a tap on touch fires as well
+function pointerEnter(element: HTMLElement, pointerType: 'mouse' | 'touch') {
+    element.dispatchEvent(new PointerEvent('pointerenter', { pointerType }))
+    element.dispatchEvent(new MouseEvent('mouseenter'))
+}
+
+/**
+ * `focusOnHover` moves the focus to an option under a mouse, and not under a
+ * finger: a tap fires `mouseenter` before the click, and the focus moved there
+ * by script after typing in the search showed the ring of the keyboard.
+ */
+export async function focusOnHoverTouchTest({ canvasElement }: PlayAttributes) {
+    const element = await within(canvasElement).findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const search = () =>
+        element.querySelector<HTMLInputElement>('input[type="search"]')
+
+    await userEvent.click(combobox)
+    await waitFor(() => expect(search()).toHaveFocus())
+    await userEvent.keyboard('Option 1')
+    const [first, second] = [
+        ...element.querySelectorAll<HTMLElement>('[role="option"]'),
+    ]
+
+    pointerEnter(first, 'touch')
+    await sleep(100)
+    await expect(search()).toHaveFocus()
+
+    pointerEnter(second, 'mouse')
+    await sleep(100)
+    await expect(second).toHaveFocus()
+
+    await inBothThemes(() => expect(element).toHaveNoViolations())
+}

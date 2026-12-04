@@ -11,6 +11,7 @@ import {
     debouncedSearchTest,
     defaultTest,
     focusMovedWhileOpeningTest,
+    focusOnHoverTouchTest,
     keyboardTest,
     shiftTabOutTest,
 } from './Combobox.test'
@@ -157,6 +158,15 @@ export const DebouncedSearch: Story = {
 export const FocusMovedWhileOpening: Story = {
     ...Searchable,
     play: focusMovedWhileOpeningTest,
+}
+
+/**
+ * `focusOnHover` follows a mouse alone: a tap on an option leaves the focus
+ * where it was, and a mouse over an option moves it there.
+ */
+export const FocusOnHoverTouch: Story = {
+    ...Searchable,
+    play: focusOnHoverTouchTest,
 }
 
 export const KeepSearch: Story = {
