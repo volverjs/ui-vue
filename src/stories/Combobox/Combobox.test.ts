@@ -595,3 +595,32 @@ export async function searchInTurkishLocaleTest({ canvasElement }: PlayAttribute
 
     await inBothThemes(() => expect(element).toHaveNoViolations())
 }
+
+/**
+ * A search cleared and typed again within the delay reaches the model: the
+ * debounced text took the same value as before the clear, so nothing synced it,
+ * and the consumer kept the empty search while the field showed the text.
+ */
+export async function clearAndRetypeTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const element = await canvas.findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const search = () =>
+        element.querySelector<HTMLInputElement>('input[type="search"]')
+
+    await userEvent.click(combobox)
+    await waitFor(() => expect(search()).toHaveFocus())
+    await userEvent.keyboard('Opti')
+    await sleep(500)
+    await expect(canvas.getByTestId('search')).toHaveTextContent('Opti')
+
+    await userEvent.click(
+        element.querySelector('.vv-select__action') as HTMLElement,
+    )
+    search()?.focus()
+    await userEvent.keyboard('Opti')
+    await sleep(500)
+    await expect(search()).toHaveValue('Opti')
+    await expect(canvas.getByTestId('search')).toHaveTextContent('Opti')
+    await expect(canvas.getByTestId('changes')).toHaveTextContent('Opti||Opti')
+}

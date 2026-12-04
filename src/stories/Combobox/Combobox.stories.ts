@@ -8,6 +8,7 @@ import {
     ariaDescribedbyTest,
     ariaLabelTest,
     autoOpenEscapeTest,
+    clearAndRetypeTest,
     clearSearchTest,
     debouncedSearchTest,
     defaultTest,
@@ -194,6 +195,15 @@ export const ClearSearch: Story = {
 		`,
     }),
     play: clearSearchTest,
+}
+
+/**
+ * A search cleared and typed again within `debounceSearch` reaches the model
+ * once the delay is over, as any other text typed.
+ */
+export const ClearAndRetype: Story = {
+    ...ClearSearch,
+    play: clearAndRetypeTest,
 }
 
 /**

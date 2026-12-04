@@ -99,18 +99,15 @@ const searchModel = defineModel('search', {
 // to the field, the model emitted `update:search` at every key, and the
 // debounced text emitted it once more.
 const searchText = ref(searchModel.value)
-const debouncedSearchText = refDebounced(
-    searchText,
-    computed(() => Number(props.debounceSearch)),
-)
-watch(searchModel, (value) => {
-    // the parent taking the text it was given: the field may hold more by now
-    if (value === debouncedSearchText.value) {
-        return
-    }
-    searchText.value = value
-})
-watch(debouncedSearchText, (value) => {
+// The text of the field once `debounceSearch` is over, which the list is
+// filtered by and the model takes. Compared with the model when the delay ends,
+// not with the text before it: a search cleared and typed again within the
+// delay ends on the text it had, and the model, emptied by the clear, has to
+// take it back.
+const debouncedSearchText = ref(searchModel.value)
+const commitSearch = useDebounceFn(() => {
+    const value = searchText.value
+    debouncedSearchText.value = value
     // a text the model already holds came from the parent
     if (value === searchModel.value) {
         return
@@ -118,6 +115,16 @@ watch(debouncedSearchText, (value) => {
     searchModel.value = value
     // DEPRECATED: Must be removed in the future
     emit('change:search', value)
+}, () => Number(props.debounceSearch))
+watch(searchText, () => {
+    commitSearch()
+})
+watch(searchModel, (value) => {
+    // the parent taking the text it was given: the field may hold more by now
+    if (value === debouncedSearchText.value) {
+        return
+    }
+    searchText.value = value
 })
 
 // expanded
