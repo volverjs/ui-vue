@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import VvNav from '@/components/VvNav/VvNav.vue'
 import VvNavItem from '@/components/VvNav/VvNavItem.vue'
 import { argTypes, defaultArgs } from './Nav.settings'
-import { defaultTest, keyboardTest, wheelTest } from './Nav.test'
+import { defaultTest, itemPressedTest, keyboardTest, wheelTest } from './Nav.test'
 
 const meta: Meta<typeof VvNav> = {
     title: 'Components/Nav',
@@ -91,4 +91,27 @@ export const Wheel: Story = {
 			</div>`,
     }),
     play: wheelTest,
+}
+
+/**
+ * The items of a nav are menu items, which take no `aria-pressed`, whatever
+ * `pressed` says: VvNavItem gives the role as an attribute, and VvAction
+ * looked only at the role a dropdown gives.
+ */
+export const ItemPressed: Story = {
+    args: {
+        ...defaultArgs,
+    },
+    render: () => ({
+        components: { VvNav, VvNavItem },
+        template: /* html */ `
+			<div class="m-md w-1/2">
+				<vv-nav aria-label="Sections" data-testId="element">
+					<vv-nav-item pressed>Pressed</vv-nav-item>
+					<vv-nav-item :pressed="false">Not pressed</vv-nav-item>
+					<vv-nav-item>Plain</vv-nav-item>
+				</vv-nav>
+			</div>`,
+    }),
+    play: itemPressedTest,
 }

@@ -19,6 +19,24 @@ export async function defaultTest({ canvasElement, args }: PlayAttributes) {
     await expect(element).toHaveNoViolations()
 }
 
+/**
+ * No item of the nav takes `aria-pressed`, `pressed` set to `true`, to
+ * `false` or not set; the `pressed` class still follows the prop.
+ */
+export async function itemPressedTest({ canvasElement }: PlayAttributes) {
+    const element = await within(canvasElement).findByTestId('element')
+    const items = within(element).getAllByRole('menuitem')
+
+    await expect(items).toHaveLength(3)
+    for (const item of items) {
+        await expect(item).not.toHaveAttribute('aria-pressed')
+    }
+    await expect(items[0]).toHaveClass('pressed')
+    await expect(items[1]).not.toHaveClass('pressed')
+    await expect(items[2]).not.toHaveClass('pressed')
+    await expect(element).toHaveNoViolations()
+}
+
 export async function keyboardTest({ canvasElement }: PlayAttributes) {
     const canvas = within(canvasElement)
     const picked = await canvas.findByTestId('picked')

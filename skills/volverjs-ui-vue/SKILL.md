@@ -163,9 +163,20 @@ items and VvDropdownAction all follow this rule, so a menu entry becomes a link 
 <VvButton :to="{ name: 'home' }" icon="home" label="Home" modifiers="ghost" />
 <VvButton href="https://example.com" target="_blank" icon="external-link" icon-position="right" label="Docs" />
 <VvButton icon="trash" aria-label="Delete" modifiers="action-quiet" />   <!-- icon-only: no label, no default slot -->
+<VvButton icon="bell" aria-label="Notifications" modifiers="action-quiet" :pressed="isOn" @click="isOn = !isOn" />   <!-- toggle -->
 ```
 
 Slots: `default` (replaces the whole inner content), `before`, `label`, `after`, `loading`.
+
+`pressed` is for a toggle: `true` or `false` renders `aria-pressed="true"` or `"false"`, so the off
+state is announced too ("toggle button, not pressed"). A button that is not a toggle leaves `pressed`
+unset and renders no `aria-pressed`: `:pressed="false"` on a plain button turns it into a toggle for a
+screen reader. A VvButton with `toggle`, and every button of a VvButtonGroup with `toggle`, renders
+`aria-pressed` on its own: it is pressed when the model holds the value its click writes, its
+`value`, or its `name` when it has none. A menu item (VvDropdownAction, VvNavItem) never renders
+`aria-pressed`, whatever `pressed` says. A dropdown trigger takes no `aria-pressed` from the open
+state, which it says through `aria-expanded`, though a `pressed` or `toggle` of its own still
+renders one; the `pressed` class follows the prop and the open dropdown.
 
 ### Groups: the parent owns the state
 

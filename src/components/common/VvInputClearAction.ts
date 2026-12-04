@@ -49,11 +49,13 @@ export default defineComponent({
         return h(
             'button',
             {
-                disabled: this.disabled,
-                class: `vv-${this.inputType}__action`,
-                ariaLabel: this.label,
-                type: 'button',
-                onClick: this.onClick,
+                'disabled': this.disabled,
+                'class': `vv-${this.inputType}__action`,
+                // an attribute key: Vue removes an `aria-label` set back to
+                // `undefined`, while it leaves `ariaLabel`, a property, empty
+                'aria-label': this.label,
+                'type': 'button',
+                'onClick': this.onClick,
             },
             icon,
         )
