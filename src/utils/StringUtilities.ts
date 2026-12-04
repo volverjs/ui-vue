@@ -28,10 +28,13 @@ export function getInitials(name?: string) {
 
 /**
  * A text made comparable for a search: lower case and without accents, so
- * "nicolo" finds "Nicolò" and "ELENA" finds "Elena".
+ * "nicolo" finds "Nicolò" and "ELENA" finds "Elena". The case goes first and
+ * by the rules of no locale: stripped first, the dot of "İ" left an "I" that
+ * a Turkish locale lowers to a dotless "ı", so "ipek" missed "İpek", and the
+ * locale did the same to every "I", "ÉLODIE" folding to "elodıe".
  * @param {string} text the text to fold
  * @returns {string} the folded text
  */
 export function foldForSearch(text: string) {
-    return text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase()
+    return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
 }
