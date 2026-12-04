@@ -164,11 +164,15 @@ export const ClearProps = {
 
 export const PressedProps = {
     /**
-     * Whether the item is pressed
+     * Whether the item is pressed. Set it on a toggle button only: `true` or
+     * `false` renders `aria-pressed="true"` or `"false"`, and a button that
+     * is not a toggle leaves it unset, so it renders no `aria-pressed`.
+     * `default: undefined` keeps an absent prop `undefined` instead of the
+     * `false` Vue gives an absent Boolean.
      */
     pressed: {
         type: Boolean,
-        default: false,
+        default: undefined,
     },
 }
 

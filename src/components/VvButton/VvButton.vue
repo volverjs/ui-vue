@@ -35,17 +35,28 @@ defineExpose({
 })
 
 /**
- * @description The component pressed state by prop or group.
- * @returns {string} The component tag.
+ * @description The value a toggle writes in the model: `value`, or the name.
+ * @returns {string | number | boolean} The toggle value.
+ */
+const toggleValue = computed(() => {
+    return props.value === undefined ? name.value : props.value
+})
+
+/**
+ * @description The component pressed state by prop or group. A toggle is
+ * pressed when the model holds the value its click writes: the name alone
+ * left a button with a `value` never pressed.
+ * @returns {boolean | undefined} The pressed state, unset on a button that
+ * is not a toggle and has no `pressed`.
  */
 const pressed = computed(() => {
     if (!toggle.value) {
         return props.pressed
     }
     if (Array.isArray(modelValue.value)) {
-        return contains(name.value, modelValue.value)
+        return contains(toggleValue.value, modelValue.value)
     }
-    return equals(name.value, modelValue.value)
+    return equals(toggleValue.value, modelValue.value)
 })
 
 /**
@@ -77,9 +88,6 @@ const { hasIcon } = useComponentIcon(icon)
 /**
  * @description Catch click event
  */
-const toggleValue = computed(() => {
-    return props.value === undefined ? name.value : props.value
-})
 const hasListeners = computed(() => {
     if (!toggle.value) {
         return undefined
@@ -99,7 +107,9 @@ function onClick() {
                 }
                 return
             }
-            modelValue.value.push(toggleValue.value)
+            // a new array, as the removal above: a `push` changed the array
+            // of the prop in place and emitted no `update:modelValue`
+            modelValue.value = [...modelValue.value, toggleValue.value]
             return
         }
         if (toggleValue.value === modelValue.value && unselectable.value) {
