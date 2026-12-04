@@ -14,6 +14,7 @@ import {
     focusMovedWhileOpeningTest,
     focusOnHoverTouchTest,
     keyboardTest,
+    searchInTurkishLocaleTest,
     shiftTabOutTest,
 } from './Combobox.test'
 
@@ -193,6 +194,20 @@ export const ClearSearch: Story = {
 		`,
     }),
     play: clearSearchTest,
+}
+
+/**
+ * The search ignores accents and case by the rules of no locale: in a Turkish
+ * locale "ipek" finds "İpek" and "elodie" finds "ÉLODIE".
+ */
+export const SearchInTurkishLocale: Story = {
+    ...Default,
+    args: {
+        ...defaultArgs,
+        searchable: true,
+        options: ['İpek Yılmaz', 'ÉLODIE DURAND', 'Mario Rossi'],
+    },
+    play: searchInTurkishLocaleTest,
 }
 
 /**

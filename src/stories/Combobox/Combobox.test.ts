@@ -555,3 +555,43 @@ export async function clearSearchTest({ canvasElement }: PlayAttributes) {
 
     await inBothThemes(() => expect(element).toHaveNoViolations())
 }
+
+/**
+ * The search folds the case by the rules of no locale. The browser of the
+ * tests runs in English, so the default locale of `toLocaleLowerCase` is made
+ * Turkish here, where "I" lowers to a dotless "ı": the filter that stripped the
+ * accents and then lowered the case by that locale missed "İpek" for "ipek",
+ * and "ÉLODIE" for "elodie".
+ */
+export async function searchInTurkishLocaleTest({ canvasElement }: PlayAttributes) {
+    const element = await within(canvasElement).findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const search = () =>
+        element.querySelector<HTMLInputElement>('input[type="search"]')
+    const options = () => [
+        ...element.querySelectorAll<HTMLElement>('[role="option"]'),
+    ]
+
+    const toLocaleLowerCase = String.prototype.toLocaleLowerCase
+    // eslint-disable-next-line no-extend-native
+    String.prototype.toLocaleLowerCase = function (locales?: Intl.LocalesArgument) {
+        return toLocaleLowerCase.call(this, locales ?? 'tr')
+    }
+    try {
+        await userEvent.click(combobox)
+        await waitFor(() => expect(search()).toHaveFocus())
+        await userEvent.keyboard('ipek')
+        await waitFor(() => expect(options()).toHaveLength(1))
+        await expect(options()[0]).toHaveTextContent('İpek Yılmaz')
+
+        await userEvent.clear(search() as HTMLInputElement)
+        await userEvent.keyboard('elodie')
+        await waitFor(() => expect(options()).toHaveLength(1))
+        await expect(options()[0]).toHaveTextContent('ÉLODIE DURAND')
+    } finally {
+        // eslint-disable-next-line no-extend-native
+        String.prototype.toLocaleLowerCase = toLocaleLowerCase
+    }
+
+    await inBothThemes(() => expect(element).toHaveNoViolations())
+}
