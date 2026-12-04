@@ -36,6 +36,7 @@
     "filterFileList": true,
     "findIndexInList": true,
     "findScrollContainer": true,
+    "foldForSearch": true,
     "getCurrentInstance": true,
     "getCurrentScope": true,
     "getCurrentWatcher": true,

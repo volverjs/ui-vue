@@ -25,3 +25,13 @@ export function getInitials(name?: string) {
         .map(word => Array.from(word)[0].toLocaleUpperCase())
         .join('')
 }
+
+/**
+ * A text made comparable for a search: lower case and without accents, so
+ * "nicolo" finds "Nicolò" and "ELENA" finds "Elena".
+ * @param {string} text the text to fold
+ * @returns {string} the folded text
+ */
+export function foldForSearch(text: string) {
+    return text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase()
+}

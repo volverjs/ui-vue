@@ -44,6 +44,7 @@ declare global {
   const filterFileList: typeof import('./src/utils/FileUtilities').filterFileList
   const findIndexInList: typeof import('./src/utils/ObjectUtilities').findIndexInList
   const findScrollContainer: typeof import('./src/utils/DomUtilities').findScrollContainer
+  const foldForSearch: typeof import('./src/utils/StringUtilities').foldForSearch
   const getCurrentInstance: typeof import('vue').getCurrentInstance
   const getCurrentScope: typeof import('vue').getCurrentScope
   const getCurrentWatcher: typeof import('vue').getCurrentWatcher

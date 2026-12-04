@@ -1,6 +1,6 @@
 import type { Spec } from '@json-render/vue'
 import type { PlayAttributes } from '@/test/types'
-import { within } from 'storybook/test'
+import { userEvent, waitFor, within } from 'storybook/test'
 import { catalog, volverComponentDefinitions } from '@/json-render'
 import { expect } from '@/test/expect'
 
@@ -115,6 +115,34 @@ export async function dialogWithoutTitleTest({ canvasElement }: PlayAttributes) 
     expect(dialog).toHaveProperty('open', true)
     expect(dialog).not.toHaveAttribute('aria-labelledby')
     expect(within(element).getByRole('dialog', { name: 'Confirm the order' })).toBe(dialog)
+
+    // accessibility
+    await expect(element).toHaveNoViolations()
+}
+
+export async function itemOptionsTest(
+    { canvasElement }: PlayAttributes,
+    spec: Spec,
+) {
+    const element = await within(canvasElement).findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const owner = element.querySelector('.vv-avatar[aria-label="Anna Verdi"]')
+
+    // the catalog takes the keys and the fields they read
+    expect(catalog.validate(spec).success).toBe(true)
+
+    // and the registry hands them on
+    await expect(owner).toHaveTextContent('AV')
+    await userEvent.click(combobox)
+    const options = await waitFor(() => {
+        const found = element.querySelectorAll('[role="option"]')
+        expect(found).toHaveLength(2)
+        return found
+    })
+    await expect(options[0]).toHaveTextContent('mario.rossi@example.com')
+    await expect(options[0].querySelector('.vv-avatar')).toHaveTextContent('MR')
+    await expect(options[1].querySelector('.vv-avatar .vv-icon')).not.toBeNull()
+    await expect(element.querySelector('.vv-dropdown')).toHaveClass('vv-dropdown--quiet')
 
     // accessibility
     await expect(element).toHaveNoViolations()

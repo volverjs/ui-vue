@@ -328,7 +328,7 @@ export function ComboboxComponent({ props, bindings }: BaseComponentProps) {
     return useRenderBound<unknown>(
         VvCombobox,
         props,
-        ['name', 'label', 'ariaLabel', 'options', 'placeholder', 'searchable', 'multiple', 'required', 'disabled', 'modifiers'],
+        ['name', 'label', 'ariaLabel', 'options', 'placeholder', 'searchable', 'multiple', 'descriptionKey', 'avatarKey', 'iconKey', 'dropdownModifiers', 'required', 'disabled', 'modifiers'],
         bindings,
     )
 }

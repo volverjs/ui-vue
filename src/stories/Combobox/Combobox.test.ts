@@ -310,6 +310,183 @@ export async function debouncedSearchTest({ canvasElement }: PlayAttributes) {
     await inBothThemes(() => expect(element).toHaveNoViolations())
 }
 
+// The classes of the direct children of an element, in order
+function childClasses(element: Element | null | undefined) {
+    return [...(element?.children ?? [])].map(child => child.className)
+}
+
+function itemOptionsElements(canvasElement: HTMLElement) {
+    const canvas = within(canvasElement)
+    const element = canvas.getByTestId('element')
+    return {
+        element,
+        value: canvas.getByTestId('value'),
+        combobox: element.querySelector('[role="combobox"]') as HTMLElement,
+        search: () =>
+            element.querySelector<HTMLInputElement>('input[type="search"]'),
+        options: () => [
+            ...element.querySelectorAll<HTMLElement>('[role="option"]'),
+        ],
+    }
+}
+
+/**
+ * Each option is drawn with its tile, its label and its description, the
+ * search finds the description too, without accents and case, and the closed
+ * field repeats the chosen option on one line.
+ */
+export async function itemOptionsTest({ canvasElement }: PlayAttributes) {
+    await within(canvasElement).findByTestId('element')
+    const { element, value, combobox, search, options }
+        = itemOptionsElements(canvasElement)
+
+    await userEvent.click(combobox)
+    await waitFor(() => expect(search()).toHaveFocus())
+    const [mario, nicolo] = options()
+    await expect(mario).toHaveTextContent('Mario Rossi')
+    await expect(mario).toHaveTextContent('mario.rossi@example.com')
+    // the anatomy the style draws: the tile, the content, then the hint
+    await expect(childClasses(mario)).toEqual([
+        'vv-dropdown-option__media',
+        'vv-dropdown-option__content',
+        'vv-dropdown-option__hint',
+    ])
+    await expect(
+        childClasses(mario.querySelector('.vv-dropdown-option__content')),
+    ).toEqual(['vv-dropdown-option__title', 'vv-dropdown-option__description'])
+    // the initials without a photo, hidden: the label says the same
+    const tile = mario.querySelector('.vv-avatar')
+    await expect(tile).toHaveTextContent('MR')
+    await expect(tile).toHaveAttribute('aria-hidden', 'true')
+    await expect(nicolo.querySelector('.vv-avatar img')).not.toBeNull()
+    await inBothThemes(() => expect(element).toHaveNoViolations())
+
+    // the description, whatever the case
+    await userEvent.keyboard('EXAMPLE.ORG')
+    await waitFor(() => expect(options()).toHaveLength(1))
+    await expect(options()[0]).toHaveTextContent('Élodie Durand')
+
+    // the label, whatever the accents: "nicolo b" is in neither as written
+    await userEvent.clear(search() as HTMLInputElement)
+    await userEvent.keyboard('nicolo b')
+    await waitFor(() => expect(options()).toHaveLength(1))
+    await expect(options()[0]).toHaveTextContent('Nicolò Bianchi')
+
+    await userEvent.clear(search() as HTMLInputElement)
+    await userEvent.keyboard('rossi')
+    await waitFor(() => expect(options()).toHaveLength(1))
+    await userEvent.click(options()[0])
+    await waitFor(() => expect(value).toHaveTextContent('u1'))
+    await expect(combobox).toHaveTextContent('Mario Rossi')
+    await expect(combobox).toHaveTextContent('mario.rossi@example.com')
+    await expect(combobox.querySelector('.vv-avatar')).toHaveTextContent('MR')
+    await expect(combobox.querySelector('.vv-avatar')).toHaveClass([
+        'vv-avatar--surface',
+        'vv-avatar--sm',
+    ])
+    await expect(
+        childClasses(combobox.querySelector('.vv-select__value')),
+    ).toEqual([
+        'vv-select__value-media',
+        'vv-select__value-title',
+        'vv-select__value-description',
+    ])
+    await sleep()
+    await inBothThemes(() => expect(element).toHaveNoViolations())
+}
+
+/**
+ * With `badges` each badge gets the tile of its option before the label.
+ */
+export async function itemOptionsBadgesTest({ canvasElement }: PlayAttributes) {
+    await within(canvasElement).findByTestId('element')
+    const { element, value, combobox, options }
+        = itemOptionsElements(canvasElement)
+
+    await userEvent.click(combobox)
+    await waitFor(() => expect(options().length).toBeGreaterThan(1))
+    await userEvent.click(options()[0])
+    await userEvent.click(options()[1])
+    await waitFor(() =>
+        expect(JSON.parse(value.textContent ?? '')).toEqual(['u1', 'u2']),
+    )
+
+    const badges = [...element.querySelectorAll('.vv-select__badge')]
+    await expect(badges).toHaveLength(2)
+    await expect(badges[0]).toHaveTextContent('Mario Rossi')
+    await expect(badges[0].firstElementChild).toHaveClass(
+        'vv-select__badge-media',
+    )
+    await expect(badges[0].querySelector('.vv-avatar')).toHaveTextContent('MR')
+    await expect(badges[1]).toHaveTextContent('Nicolò Bianchi')
+    await expect(badges[1].querySelector('.vv-avatar img')).not.toBeNull()
+    await inBothThemes(() => expect(element).toHaveNoViolations())
+}
+
+/**
+ * `iconKey` draws the icon on the tile of an option that has one, and the
+ * other options keep their photo or their initials.
+ */
+export async function itemOptionsIconTest({ canvasElement }: PlayAttributes) {
+    await within(canvasElement).findByTestId('element')
+    const { element, value, combobox, options }
+        = itemOptionsElements(canvasElement)
+
+    await userEvent.click(combobox)
+    await waitFor(() => expect(options()).toHaveLength(3))
+    const [all, sales, support] = options()
+    await expect(all.querySelector('.vv-avatar .vv-icon')).not.toBeNull()
+    await expect(all).toHaveTextContent('Every agent of the organization')
+    await expect(sales.querySelector('.vv-avatar')).toHaveTextContent('SA')
+    await expect(support.querySelector('.vv-avatar img')).not.toBeNull()
+    await inBothThemes(() => expect(element).toHaveNoViolations())
+
+    await userEvent.click(all)
+    await waitFor(() => expect(value).toHaveTextContent('all'))
+    await expect(combobox.querySelector('.vv-avatar .vv-icon')).not.toBeNull()
+    await expect(combobox).toHaveTextContent('All agents')
+    await sleep()
+    await inBothThemes(() => expect(element).toHaveNoViolations())
+}
+
+/**
+ * Under `quiet` the style draws a check on the chosen option alone, as a mask
+ * over the colour of its text, on a plain list and on one drawn as items.
+ */
+export async function quietTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    for (const testId of ['plain', 'items']) {
+        const element = await canvas.findByTestId(testId)
+        const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+        await expect(element.querySelector('.vv-dropdown')).toHaveClass(
+            'vv-dropdown--quiet',
+        )
+
+        await userEvent.click(combobox)
+        const options = await waitFor(() => {
+            const found = [
+                ...element.querySelectorAll<HTMLElement>('[role="option"]'),
+            ]
+            expect(found[0]).toBeVisible()
+            return found
+        })
+        const chosen = options.find(
+            option => option.getAttribute('aria-selected') === 'true',
+        ) as HTMLElement
+        const other = options.find(option => option !== chosen) as HTMLElement
+        await expect(getComputedStyle(chosen, '::after').maskImage).not.toBe(
+            'none',
+        )
+        await expect(getComputedStyle(other, '::after').maskImage).toBe('none')
+        await inBothThemes(() => expect(element).toHaveNoViolations())
+
+        await userEvent.click(combobox)
+        await waitFor(() =>
+            expect(combobox).toHaveAttribute('aria-expanded', 'false'),
+        )
+    }
+}
+
 // What the browser fires when a pointer enters an element: the pointer event,
 // then the compatibility `mouseenter`, which a tap on touch fires as well
 function pointerEnter(element: HTMLElement, pointerType: 'mouse' | 'touch') {
