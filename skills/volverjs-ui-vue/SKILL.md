@@ -55,7 +55,7 @@ select, optgroups, `multiple`), `VvCombobox` (dropdown select: `searchable`, `mu
 (`toggle`, `multiple`, shared `modelValue`).
 
 **Display**: `VvCard` (`title`, slots header/default/content/footer), `VvBadge` (`value`), `VvAvatar`
-(`imgSrc`), `VvAvatarGroup` (`items`, `toShow`, `totalItems`), `VvProgress` (`value`, `max`,
+(`imgSrc`, `name` for the initials), `VvAvatarGroup` (`items`, `toShow`, `totalItems`), `VvProgress` (`value`, `max`,
 required `label`), `VvIcon` (`name`, `prefix`, `provider`), `VvAlert`, `VvAlertGroup`, `VvTooltip`
 (CSS-only, `value` + `position`).
 

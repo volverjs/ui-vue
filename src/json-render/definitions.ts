@@ -185,11 +185,15 @@ export const BadgeDefinition = {
 export const AvatarDefinition = {
     props: z.object({
         imgSrc: z.string().nullish(),
+        name: z
+            .string()
+            .nullish()
+            .describe('Name the avatar stands for: its initials are shown without an image, and it is the accessible name'),
         modifiers,
     }),
     slots: ['default'],
     description:
-        'User avatar component displaying a profile image. Falls back to default slot content when no image is provided.',
+        'User avatar component displaying a profile image. Without an image it shows the initials of name, or the default slot content.',
 }
 
 export const AvatarGroupDefinition = {

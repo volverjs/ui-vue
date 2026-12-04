@@ -6,6 +6,9 @@ const { modifiers } = toRefs(props)
 
 // bem css classes
 const bemCssClasses = useModifiers('vv-avatar', modifiers)
+
+// initials
+const initials = computed(() => getInitials(props.name))
 </script>
 
 <script lang="ts">
@@ -18,10 +21,11 @@ export default {
     <span
         :class="bemCssClasses"
         :role="imgSrc ? undefined : 'img'"
-        :aria-label="imgSrc ? undefined : 'avatar'"
+        :aria-label="imgSrc ? undefined : name || 'avatar'"
     >
         <slot name="default">
-            <img v-if="imgSrc" :src="imgSrc" alt="avatar">
+            <img v-if="imgSrc" :src="imgSrc" :alt="name || 'avatar'">
+            <template v-else>{{ initials }}</template>
         </slot>
     </span>
 </template>

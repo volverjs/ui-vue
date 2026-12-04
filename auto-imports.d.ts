@@ -48,6 +48,7 @@ declare global {
   const getCurrentScope: typeof import('vue').getCurrentScope
   const getCurrentWatcher: typeof import('vue').getCurrentWatcher
   const getDateFromInputValue: typeof import('./src/utils/DateUtilities').getDateFromInputValue
+  const getInitials: typeof import('./src/utils/StringUtilities').getInitials
   const getInputValueFromDate: typeof import('./src/utils/DateUtilities').getInputValueFromDate
   const h: typeof import('vue').h
   const ignorableWatch: typeof import('@vueuse/core').ignorableWatch

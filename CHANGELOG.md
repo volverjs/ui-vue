@@ -6,8 +6,10 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- `VvAvatar` takes a `name`: without an image and without a slot it shows the initials of the first two words of the name that start with a letter or a digit, upper case, so "[bench] S1" gives "S" and "CAI - Marche" gives "CM", and a name in a script without case keeps its first two characters. A `Name` story draws the initials of nine names, Latin, Greek, Cyrillic and Chinese among them, and checks both themes with axe.
 - A consumer of `VvCombobox` bound with `v-model:search` and a `debounceSearch` gets the text typed after the delay it asked for, as documented, and no longer at every key (see the fix below).
 - The clear action of `VvCombobox` empties the search field too. It emitted `update:search` with an empty text and left the field alone, so the text typed stayed there unless the parent bound `v-model:search`; it now empties the field and the model, and emits `update:search` only when the search held a text.
+- A `VvAvatar` with a `name` takes it as its accessible name, and as the text of its image, in place of "avatar". Without a `name` nothing changes.
 
 ### Fixed
 

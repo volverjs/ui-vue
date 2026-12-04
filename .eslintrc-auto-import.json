@@ -40,6 +40,7 @@
     "getCurrentScope": true,
     "getCurrentWatcher": true,
     "getDateFromInputValue": true,
+    "getInitials": true,
     "getInputValueFromDate": true,
     "h": true,
     "ignorableWatch": true,

@@ -175,7 +175,7 @@ export function BadgeComponent({ props, children }: BaseComponentProps) {
 }
 
 export function AvatarComponent({ props, children }: BaseComponentProps) {
-    return render(VvAvatar, props, ['imgSrc', 'modifiers'], undefined, children)
+    return render(VvAvatar, props, ['imgSrc', 'name', 'modifiers'], undefined, children)
 }
 
 export function AvatarGroupComponent({ props, children }: BaseComponentProps) {
