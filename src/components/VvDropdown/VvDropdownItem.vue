@@ -6,13 +6,14 @@ const props = defineProps(VvDropdownItemProps)
 const { role, expanded, onAction } = useInjectedDropdownItem()
 const element = ref(null)
 useDropdownProvideAction({ expanded, onAction })
-const hovered = useElementHover(element)
 const { focused } = useFocus(element)
 const { focused: focusedWithin } = useFocusWithin(element)
 
-// focus item on hover
-watch(hovered, (newValue) => {
-    if (newValue && props.focusOnHover) {
+// Focus the item under a mouse. Not under a finger: a tap fires `mouseenter`
+// before the click, and the focus moved there by script after typing showed
+// the ring of the keyboard, then stayed on the last item touched.
+useEventListener(element, 'pointerenter', (event: PointerEvent) => {
+    if (props.focusOnHover && event.pointerType === 'mouse') {
         focused.value = true
     }
 })
