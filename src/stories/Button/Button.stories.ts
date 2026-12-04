@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import VvButton from '@/components/VvButton/VvButton.vue'
 import { argTypes, defaultArgs } from './Button.settings'
-import { defaultTest } from './Button.test'
+import { ariaLabelRemovedTest, defaultTest } from './Button.test'
 
 const meta: Meta<typeof VvButton> = {
     title: 'Components/Button',
@@ -35,4 +35,29 @@ export const Default: Story = {
 		`,
     }),
     play: defaultTest,
+}
+
+/**
+ * An `aria-label` taken away leaves the button, which is named by its label
+ * again: it stayed as `aria-label=""`.
+ */
+export const AriaLabelRemoved: Story = {
+    args: {
+        ...defaultArgs,
+        label: 'Mute',
+    },
+    render: args => ({
+        components: { VvButton },
+        setup() {
+            const ariaLabel = ref<string | undefined>('Mute the notifications')
+            return { args, ariaLabel }
+        },
+        template: /* html */ `
+			<vv-button v-bind="args" :aria-label="ariaLabel" data-testId="element" />
+			<button type="button" data-testId="remove-label" @click="ariaLabel = undefined">
+				Remove the aria-label
+			</button>
+		`,
+    }),
+    play: ariaLabelRemovedTest,
 }

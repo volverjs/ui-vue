@@ -66,15 +66,18 @@ const hasTag = computed(() => {
 const hasProps = computed(() => {
     const toReturn = {
         ...dropdownAria?.value,
+        // ARIA goes through attribute keys: a camelCase `ariaPressed` is a
+        // property of the element, and Vue clears a property set back to
+        // `undefined` to an empty string, which left `aria-pressed=""`.
+        // A toggle says whether it is pressed, `false` included; a button
+        // that is not a toggle leaves `pressed` unset and says nothing.
         // A dropdown it opens says it is open through `aria-expanded`, which
         // `dropdownAria` carries, and a `menuitem` takes no `aria-pressed`:
         // the nested trigger of a menu was invalid while its menu was open
-        ariaPressed:
-            props.pressed && role?.value !== ActionRoles.menuitem
-                ? true
-                : undefined,
-        ariaLabel: props.ariaLabel,
-        role: role?.value,
+        'aria-pressed':
+            role?.value === ActionRoles.menuitem ? undefined : props.pressed,
+        'aria-label': props.ariaLabel,
+        'role': role?.value,
     }
     switch (hasTag.value) {
         case ActionTag.a:

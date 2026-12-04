@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.0.33]
+
+### Changed
+
+- `pressed`, on `VvAction`, `VvButton` and `VvDropdownAction`, is unset by default instead of `false`, so a toggle that is off is told apart from a button that is not a toggle. `true` or `false` renders `aria-pressed="true"` or `"false"`, and the off state is announced as "toggle button, not pressed", as the WAI-ARIA button pattern asks; unset renders no `aria-pressed`. A `VvButton` with `toggle`, and every button of a `VvButtonGroup` with `toggle`, always renders it: an unselected one rendered none, and a screen reader announced it as a plain button. A `menuitem` still takes none, and a dropdown trigger still says it is open through `aria-expanded` alone. The `pressed` class is unchanged. A button that is not a toggle and passed `:pressed="false"` should leave the prop unset, or it now reads as a toggle that is off. The `Pressed` story of `ButtonGroup/Toggle` and the toggle stories of `Button` fail without the change.
+
+### Fixed
+
+- A toggle that was pressed and then released keeps no `aria-pressed=""`: `VvAction` bound `ariaPressed` and `ariaLabel`, which Vue sets as properties of the element, and a property set back to `undefined` became an empty attribute instead of being removed. Chrome showed no pressed state for it, so a screen reader announced a plain button. `VvAction`, `VvProgress` and the step, password and clear actions of the fields now bind `aria-pressed` and `aria-label` as attributes, which Vue removes on `undefined`; an `aria-label` taken away from a `VvButton` leaves it, instead of naming it with an empty string. The `PressedChange` story of `Button/State` and the `AriaLabelRemoved` story of `Button` fail without the fix.
+
 ## [0.0.32] - 2026-11-27
 
 ### Changed

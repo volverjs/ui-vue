@@ -10,6 +10,7 @@ import VolverPlugin from '@/Volver'
 import { argTypes, defaultArgs } from './Dropdown.settings'
 import {
     actionClickTest,
+    actionPressedTest,
     contentChangesWhileOpenTest,
     defaultTest,
     enterOnItemInShadowRootTest,
@@ -728,6 +729,35 @@ export const ActionClickKeepOpen: Story = {
         keepOpen: true,
     },
     play: actionClickTest(true),
+}
+
+/**
+ * The actions of a menu take no `aria-pressed`, whatever `pressed` says, and
+ * the trigger says it is open through `aria-expanded` alone.
+ */
+export const ActionPressed: Story = {
+    args: {
+        ...defaultArgs,
+    },
+    render: args => ({
+        components: { VvDropdown, VvDropdownAction, VvButton },
+        setup() {
+            return { args }
+        },
+        template: /* html */ `
+			<div style="min-height: 200px">
+				<vv-dropdown v-bind="args">
+					<vv-button data-testId="trigger" label="Toggle dropdown" />
+					<template #items>
+						<vv-dropdown-action pressed>Pressed</vv-dropdown-action>
+						<vv-dropdown-action :pressed="false">Not pressed</vv-dropdown-action>
+						<vv-dropdown-action>Plain</vv-dropdown-action>
+					</template>
+				</vv-dropdown>
+			</div>
+		`,
+    }),
+    play: actionPressedTest,
 }
 
 /**

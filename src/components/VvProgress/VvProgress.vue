@@ -25,10 +25,10 @@ export default {
 <template>
     <progress
         v-bind="{
-            class: bemCssClasses,
-            ariaLabel,
-            max,
-            value,
+            'class': bemCssClasses,
+            'aria-label': ariaLabel,
+            'max': max,
+            'value': value,
         }"
     />
 </template>
