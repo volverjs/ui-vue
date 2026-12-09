@@ -55,7 +55,7 @@ select, optgroups, `multiple`), `VvCombobox` (dropdown select: `searchable`, `mu
 (`toggle`, `multiple`, shared `modelValue`).
 
 **Display**: `VvCard` (`title`, slots header/default/content/footer), `VvBadge` (`value`), `VvAvatar`
-(`imgSrc`), `VvAvatarGroup` (`items`, `toShow`, `totalItems`), `VvProgress` (`value`, `max`,
+(`imgSrc`, `name` for the initials), `VvAvatarGroup` (`items`, `toShow`, `totalItems`), `VvProgress` (`value`, `max`,
 required `label`), `VvIcon` (`name`, `prefix`, `provider`), `VvAlert`, `VvAlertGroup`, `VvTooltip`
 (CSS-only, `value` + `position`).
 
@@ -86,7 +86,7 @@ Most components spread these objects from `src/props/index.ts`. Learn the exact 
 | Count | `count` = `true`, `'limit'` or `'countdown'` | with `maxlength` |
 | Debounce | `debounce` (ms) | input, textarea, range |
 | Persistence | `storageKey`, `storageType` (`'local'` or `'session'`) | VvInputText and VvTextarea keep the history of their suggestions under the key, VvAccordionGroup its open items; no key, no history. A key changed while mounted keeps the value already stored under it, or else starts from the value of the previous key, and leaves the item of the previous key in the storage. A change of `storageType` alone moves the key to the other storage. Components on the same key, in the page or in other tabs, follow each other's writes |
-| Options | `options`, `labelKey`, `valueKey`, `disabledKey` | see section 6 |
+| Options | `options`, `labelKey`, `valueKey`, `disabledKey`, `descriptionKey`, `avatarKey`, `iconKey` | see section 6; VvCombobox alone draws the last three |
 | Links | `to`, `href`, `target`, `rel` | on VvAction, VvButton, nav items, breadcrumb routes |
 | BEM | `modifiers` | string (space separated) or string array |
 | Floating UI | `placement`, `strategy`, `offset`, `shift`, `flip`, `autoPlacement`, `arrow`, `size`, `keepOpen`, `autofocusFirst`, `triggerWidth`, `topLayer`, `transitionName` | VvDropdown and VvCombobox. On VvCombobox `keepOpen` is its own prop: it keeps the list open after a single selection, and a click outside still closes it. `flip` keeps from the edge the `padding` of `size` (10px by default) unless its own options set one, and both count the `offset`. `triggerWidth` reads the trigger at every placement, so the dropdown follows a trigger resized while it was closed or while it is open: no `apply` in `size` is needed to copy `rects.reference.width` |
@@ -107,11 +107,12 @@ Declared by `@volverjs/style` 0.1.26 (regenerate with `scripts/list-modifiers.sh
 | vv-alert | `success` `danger` `warning` `info` `accent` `brand` `notification` `callout` `nowrap` |
 | vv-alert-group | `stack` `reverse` `fixed` `absolute` `top-start` ... `bottom-end` `full-bleed` |
 | vv-badge | `sm` `rounded` `outline` `ghost` `action` `white` `black` `gray` `danger` `success` `warning` `info` `accent` |
-| vv-avatar | `rounded` `square` `bordered` `ring` `md` `lg` `transparent` `surface` `gray` `danger` `success` `warning` `info` `accent` |
+| vv-avatar | `rounded` `square` `bordered` `ring` `sm` (0.1.36) `md` `lg` `transparent` `surface` `gray` `danger` `success` `warning` `info` `accent` |
 | vv-avatar-group | `tight` `relaxed` |
 | vv-card | `glass` |
 | vv-dialog | `small` `fullscreen` |
-| vv-dropdown | `rounded` `block` `full-bleed` `dialog` `mobile` |
+| vv-dropdown | `rounded` `block` `full-bleed` `dialog` `mobile` `quiet` (0.1.36) |
+| vv-select | `quiet` (0.1.36, the checked options of a `multiple` select); the rest are set by the component |
 | vv-accordion | `bordered` `square` `marker-right` |
 | vv-accordion-group | `condensed` |
 | vv-checkbox-group | `horizontal` |
@@ -163,9 +164,20 @@ items and VvDropdownAction all follow this rule, so a menu entry becomes a link 
 <VvButton :to="{ name: 'home' }" icon="home" label="Home" modifiers="ghost" />
 <VvButton href="https://example.com" target="_blank" icon="external-link" icon-position="right" label="Docs" />
 <VvButton icon="trash" aria-label="Delete" modifiers="action-quiet" />   <!-- icon-only: no label, no default slot -->
+<VvButton icon="bell" aria-label="Notifications" modifiers="action-quiet" :pressed="isOn" @click="isOn = !isOn" />   <!-- toggle -->
 ```
 
 Slots: `default` (replaces the whole inner content), `before`, `label`, `after`, `loading`.
+
+`pressed` is for a toggle: `true` or `false` renders `aria-pressed="true"` or `"false"`, so the off
+state is announced too ("toggle button, not pressed"). A button that is not a toggle leaves `pressed`
+unset and renders no `aria-pressed`: `:pressed="false"` on a plain button turns it into a toggle for a
+screen reader. A VvButton with `toggle`, and every button of a VvButtonGroup with `toggle`, renders
+`aria-pressed` on its own: it is pressed when the model holds the value its click writes, its
+`value`, or its `name` when it has none. A menu item (VvDropdownAction, VvNavItem) never renders
+`aria-pressed`, whatever `pressed` says. A dropdown trigger takes no `aria-pressed` from the open
+state, which it says through `aria-expanded`, though a `pressed` or `toggle` of its own still
+renders one; the `pressed` class follows the prop and the open dropdown.
 
 ### Groups: the parent owns the state
 
@@ -210,11 +222,35 @@ A standalone `VvCheckbox` bound to a boolean needs both values, otherwise the un
 <VvCombobox v-model="tags" name="tags" label="Tags" :options="allTags" multiple badges addable />
 ```
 
-`VvCombobox` emits `update:search` (use `v-model:search`), debounced by `debounceSearch`; pass a
-`searchFunction` for async filtering. It renders a `VvSelect` when `native` is true. Slots:
-`option` (`{ option, selectedOptions, selected, disabled }`), `option-group`, `value`,
-`placeholder`, `no-results`, `no-options`, `dropdown::before`, `dropdown::after`, `before`, `after`
-and the hint family.
+`VvCombobox` emits `update:search` (use `v-model:search`) once, with the latest text typed, when
+`debounceSearch` is over: the keys typed within the delay make a single update. Its default
+filter searches the label and the description, ignoring accents and case; pass a `searchFunction`
+for async filtering. It renders a `VvSelect` when `native` is true. Slots: `option`
+(`{ option, selectedOptions, selected, disabled, description, avatar, icon }`), `option-group`,
+`value`, `placeholder`, `no-results`, `no-options`, `dropdown::before`, `dropdown::after`,
+`before`, `after` and the hint family.
+
+A picker of records draws each option as an item through three more keys, path or function like
+the others: `descriptionKey` (a second line, searched too), `avatarKey` (the image of a `VvAvatar`
+on a tile, the initials of the label without one) and `iconKey` (a `VvIcon` name or props on the
+tile, for an option that stands for no record). With any of them set the option renders
+`vv-dropdown-option__media` and `__content` with `__title` and `__description`, and the closed
+field repeats a single choice on one line, a small tile and the description after the title; with
+`badges` each badge gets the small tile. The component draws no check: `quiet` on the dropdown does,
+with a neutral surface and a medium weight for the chosen option. The keys and `quiet` need
+`@volverjs/style` 0.1.36: with an older version the elements render unstyled and `quiet` draws
+nothing. Passing `dropdownModifiers` replaces the default `mobile`, so write both:
+
+```vue
+<VvCombobox v-model="assignee" name="assignee" label="Assignee" :options="people"
+  label-key="name" value-key="id" description-key="email" avatar-key="photo"
+  dropdown-modifiers="mobile quiet" searchable />
+<VvSelect v-model="days" name="days" label="Days" :options="weekdays" multiple modifiers="quiet" />
+<VvAvatar name="Mario Rossi" />   <!-- MR; the name is its aria-label, and the alt of an image -->
+```
+
+Set `quiet` for every combobox with the plugin, `defaults: { VvCombobox: { dropdownModifiers:
+'mobile quiet' } }`; a combobox that passes its own `dropdownModifiers` replaces it.
 
 ### Dropdown: trigger in the default slot, entries in `#items`
 
@@ -395,6 +431,11 @@ list an element that exists. A `Button` that shows an icon and no label needs `a
 that is its only accessible name, and so does every form field without a `label`, and a `Dialog`
 without a `title`. A `Dialog` with no `$bindState` opens as soon as the spec renders.
 
+A `Combobox` draws its options as items when `descriptionKey`, `avatarKey` or `iconKey` names a
+field of its options, which the catalog declares as `description`, `avatar` (an image URL) and
+`icon` (an icon name), and takes `dropdownModifiers`, `mobile quiet` for the quiet look. An `Avatar`
+with a `name` and no image shows the initials.
+
 ```ts
 import { catalog, registry } from '@volverjs/ui-vue/json-render'
 const systemPrompt = catalog.prompt({ customRules: ['Use the primary modifier for the main call to action'] })
@@ -408,7 +449,7 @@ The package `README.md` has the full rendering and custom-catalog examples.
 - Every input, select, combobox, checkbox, radio, file and group has a `name`.
 - No invented props: `floating` not `floatingLabel`, `showClearAction` not `clearable`,
   `iconPosition` is `before`/`after` on fields and `left`/`right`/`top`/`bottom` on VvButton,
-  `imgSrc` on avatars, `routes` on breadcrumbs, `items` on nav/tab/accordion group, `labelClose` on
+  `imgSrc` and `name` on avatars, `descriptionKey`/`avatarKey`/`iconKey` on a combobox, `routes` on breadcrumbs, `items` on nav/tab/accordion group, `labelClose` on
   dialogs, `closeLabel` on alerts.
 - Every modifier you wrote appears in the table of section 4 (or in `list-modifiers.sh` output).
 - Icons use bundled names or a registered collection, not random Iconify prefixes.

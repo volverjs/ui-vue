@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import VvButton from '@/components/VvButton/VvButton.vue'
 import { argTypes, defaultArgs } from './Button.settings'
-import { defaultTest } from './Button.test'
+import { ariaRemovedTest, defaultTest } from './Button.test'
 
 const meta: Meta<typeof VvButton> = {
     title: 'Components/Button',
@@ -35,4 +35,35 @@ export const Default: Story = {
 		`,
     }),
     play: defaultTest,
+}
+
+/**
+ * An `aria-label` and a `pressed` taken away leave the button, which is
+ * named by its label again and is no longer a toggle: they stayed as
+ * `aria-label=""` and `aria-pressed=""`.
+ */
+export const AriaRemoved: Story = {
+    args: {
+        ...defaultArgs,
+        label: 'Mute',
+    },
+    render: args => ({
+        components: { VvButton },
+        setup() {
+            const ariaLabel = ref<string | undefined>('Mute the notifications')
+            const pressed = ref<boolean | undefined>(true)
+            function remove() {
+                ariaLabel.value = undefined
+                pressed.value = undefined
+            }
+            return { args, ariaLabel, pressed, remove }
+        },
+        template: /* html */ `
+			<vv-button v-bind="args" :aria-label="ariaLabel" :pressed="pressed" data-testId="element" />
+			<button type="button" data-testId="remove" @click="remove">
+				Remove the aria-label and the pressed state
+			</button>
+		`,
+    }),
+    play: ariaRemovedTest,
 }

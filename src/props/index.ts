@@ -164,11 +164,15 @@ export const ClearProps = {
 
 export const PressedProps = {
     /**
-     * Whether the item is pressed
+     * Whether the item is pressed. Set it on a toggle button only: `true` or
+     * `false` renders `aria-pressed="true"` or `"false"`, and a button that
+     * is not a toggle leaves it unset, so it renders no `aria-pressed`.
+     * `default: undefined` keeps an absent prop `undefined` instead of the
+     * `false` Vue gives an absent Boolean.
      */
     pressed: {
         type: Boolean,
-        default: false,
+        default: undefined,
     },
 }
 
@@ -275,6 +279,23 @@ export const OptionsProps = {
      * Used when options are objects: key to use for option disabled
      */
     disabledKey: { type: [String, Function], default: 'disabled' },
+    /**
+     * Used when options are objects: key to use for the second line of the
+     * option, under the label. A combobox draws it, and searches it too
+     */
+    descriptionKey: { type: [String, Function], default: undefined },
+    /**
+     * Used when options are objects: key to use for the image of the avatar
+     * before the label. Without an image the avatar shows the initials of
+     * the label. A combobox draws it
+     */
+    avatarKey: { type: [String, Function], default: undefined },
+    /**
+     * Used when options are objects: key to use for an icon on the tile of
+     * the avatar, a VvIcon name or props, for an option that stands for no
+     * record. A combobox draws it
+     */
+    iconKey: { type: [String, Function], default: undefined },
 }
 
 export const CountProps = {

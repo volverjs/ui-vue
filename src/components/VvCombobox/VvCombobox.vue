@@ -7,6 +7,7 @@ import { useVvComboboxProps } from '.'
 import { DropdownRole } from '../../constants'
 import HintSlotFactory from '../common/HintSlot'
 import VvInputClearAction from '../common/VvInputClearAction'
+import VvAvatar from '../VvAvatar/VvAvatar.vue'
 import VvBadge from '../VvBadge/VvBadge.vue'
 import VvButton from '../VvButton/VvButton.vue'
 import VvDropdown from '../VvDropdown/VvDropdown.vue'
@@ -89,19 +90,41 @@ watch(focusedWithin, (newValue) => {
 })
 
 // search
-const searchText = defineModel('search', {
+const searchModel = defineModel('search', {
     type: String,
     default: '',
     required: false,
 })
-const debouncedSearchText = refDebounced(
-    searchText,
-    computed(() => Number(props.debounceSearch)),
-)
-watch(debouncedSearchText, () => {
-    emit('update:search', debouncedSearchText.value)
+// The text in the field. The model follows it after `debounceSearch`: bound
+// to the field, the model emitted `update:search` at every key, and the
+// debounced text emitted it once more.
+const searchText = ref(searchModel.value)
+// The text of the field once `debounceSearch` is over, which the list is
+// filtered by and the model takes. Compared with the model when the delay ends,
+// not with the text before it: a search cleared and typed again within the
+// delay ends on the text it had, and the model, emptied by the clear, has to
+// take it back.
+const debouncedSearchText = ref(searchModel.value)
+const commitSearch = useDebounceFn(() => {
+    const value = searchText.value
+    debouncedSearchText.value = value
+    // a text the model already holds came from the parent
+    if (value === searchModel.value) {
+        return
+    }
+    searchModel.value = value
     // DEPRECATED: Must be removed in the future
-    emit('change:search', debouncedSearchText.value)
+    emit('change:search', value)
+}, () => Number(props.debounceSearch))
+watch(searchText, () => {
+    commitSearch()
+})
+watch(searchModel, (value) => {
+    // the parent taking the text it was given: the field may hold more by now
+    if (value === debouncedSearchText.value) {
+        return
+    }
+    searchText.value = value
 })
 
 // expanded
@@ -268,6 +291,9 @@ const {
     getOptionValue,
     getOptionGrouped,
     isOptionDisabled,
+    getOptionDescription,
+    getOptionAvatar,
+    getOptionIcon,
 } = useOptions(props)
 
 const hasPlainOptions = computed(() => {
@@ -319,23 +345,26 @@ const filteredOptions = computedAsync(async () => {
         return toReturn
     }
 
-    const searchTerm = debouncedSearchText.value.toLowerCase().trim()
+    const searchTerm = foldForSearch(debouncedSearchText.value.trim())
 
     // If no search term, return all options
     if (!searchTerm) {
         return hasOptions.value
     }
 
+    // the label and the description, without accents and case in both
+    const matches = (option: T) =>
+        foldForSearch(getOptionLabel(option)).includes(searchTerm)
+        || foldForSearch(getOptionDescription(option) ?? '').includes(searchTerm)
+
     return hasOptions.value?.reduce<T[]>((acc, option) => {
         // If it's a group, filter its options
         if (isGroup(option)) {
-            const groupLabel = getOptionLabel(option).toLowerCase()
+            const groupLabel = foldForSearch(getOptionLabel(option))
             const groupOptions = getOptionGrouped(option)
 
             // Filter options within the group
-            const filteredGroupOptions = groupOptions.filter(item =>
-                getOptionLabel(item).toLowerCase().includes(searchTerm),
-            )
+            const filteredGroupOptions = groupOptions.filter(matches)
 
             // Include the group if its label matches or if it has matching options
             if (groupLabel.includes(searchTerm)) {
@@ -352,8 +381,8 @@ const filteredOptions = computedAsync(async () => {
             return acc
         }
 
-        // For normal options, search in the label
-        if (getOptionLabel(option).toLowerCase().includes(searchTerm)) {
+        // For normal options, search in the label and the description
+        if (matches(option)) {
             acc.push(option)
         }
 
@@ -401,6 +430,66 @@ const hasValue = computed(() => {
         .join(props.separator)
 })
 
+// Options drawn as items, a tile, a title and a description, when one of the
+// keys is set. With the avatars on every option gets a tile, the initials of
+// its label without an image, so the titles line up.
+const hasItemKeys = computed(() =>
+    Boolean(props.descriptionKey || props.avatarKey || props.iconKey),
+)
+function getOptionItem(option: T) {
+    const icon = getOptionIcon(option)
+    return {
+        label: getOptionLabel(option),
+        description: getOptionDescription(option),
+        avatar: getOptionAvatar(option),
+        icon,
+        hasMedia: Boolean(icon || props.avatarKey),
+    }
+}
+type ComboboxItem = ReturnType<typeof getOptionItem>
+
+// The list: a group, then its options
+const listedOptions = computed(() =>
+    (filteredOptions.value ?? []).flatMap((option) => {
+        if (isGroup(option)) {
+            return [
+                { group: option },
+                ...getOptionGrouped(option).map(item => ({
+                    option: item,
+                    item: getOptionItem(item),
+                })),
+            ]
+        }
+        return [{ option, item: getOptionItem(option) }]
+    }),
+)
+
+// The chosen value repeats the option on one line, a single one: a multiple
+// combobox without badges keeps the labels joined
+const selectedItem = computed(() =>
+    hasItemKeys.value && !props.multiple && selectedOptions.value.length === 1
+        ? getOptionItem(selectedOptions.value[0])
+        : undefined,
+)
+const selectedItems = computed(() =>
+    hasItemKeys.value ? selectedOptions.value.map(getOptionItem) : [],
+)
+
+// The tile of an item: its icon, its image or the initials of its label.
+// Hidden from assistive technologies, the label next to it says the same.
+function ItemAvatar({ item, modifiers }: { item: ComboboxItem, modifiers: string }) {
+    return h(
+        VvAvatar,
+        {
+            'imgSrc': item.avatar,
+            'name': item.label,
+            modifiers,
+            'aria-hidden': 'true',
+        },
+        item.icon ? { default: () => h(VvIcon, item.icon) } : undefined,
+    )
+}
+
 /**
  * Function triggered on click on input
  */
@@ -439,7 +528,13 @@ function onInput(option: string | Option) {
  */
 function onClear() {
     localModelValue.value = []
-    emit('update:search', '')
+    searchText.value = ''
+    // the debounced text finds the model empty already: tell it here
+    if (searchModel.value) {
+        searchModel.value = ''
+        // DEPRECATED: Must be removed in the future
+        emit('change:search', '')
+    }
     emit('clear')
 }
 
@@ -653,12 +748,29 @@ export default {
                             <!-- @slot Slot for value customization -->
                             <slot v-if="hasValue" name="value" v-bind="{ selectedOptions, onInput }">
                                 <div v-if="!badges" class="vv-select__value">
-                                    {{ hasValue }}
+                                    <template v-if="selectedItem">
+                                        <span v-if="selectedItem.hasMedia" class="vv-select__value-media">
+                                            <ItemAvatar :item="selectedItem" modifiers="surface sm" />
+                                        </span>
+                                        <span class="vv-select__value-title">{{ selectedItem.label }}</span>
+                                        <span v-if="selectedItem.description" class="vv-select__value-description">
+                                            {{ selectedItem.description }}
+                                        </span>
+                                    </template>
+                                    <template v-else>
+                                        {{ hasValue }}
+                                    </template>
                                 </div>
                                 <VvBadge
                                     v-for="(option, index) in selectedOptions" v-else :key="index"
                                     :modifiers="badgeModifiers" class="vv-select__badge"
                                 >
+                                    <span
+                                        v-if="hasItemKeys && selectedItems[index]?.hasMedia"
+                                        class="vv-select__badge-media"
+                                    >
+                                        <ItemAvatar :item="selectedItems[index]" modifiers="surface sm" />
+                                    </span>
                                     {{ getOptionLabel(option) }}
                                     <button
                                         v-if="isUnselectable" :aria-label="propsDefaults.deselectActionLabel"
@@ -688,51 +800,21 @@ export default {
                 </template>
                 <template #items>
                     <template v-if="!disabled && filteredOptions?.length">
-                        <template v-for="(option, index) in filteredOptions" :key="index">
-                            <template v-if="isGroup(option)">
-                                <VvDropdownOptgroup :label="getOptionLabel(option)">
-                                    <slot
-                                        name="option-group" v-bind="{
-                                            option,
-                                            selectedOptions,
-                                        }"
-                                    >
-                                        {{ getOptionLabel(option) }}
-                                    </slot>
-                                </VvDropdownOptgroup>
-                                <VvDropdownOption
-                                    v-for="(item, i) in getOptionGrouped(
-                                        option,
-                                    )" v-bind="{
-                                        selected: isOptionSelected(item),
-                                        disabled: isOptionDisabledOrNotSelectable(item),
-                                        unselectable: isUnselectable,
-                                        deselectHintLabel:
-                                            propsDefaults.deselectHintLabel,
-                                        selectHintLabel:
-                                            propsDefaults.selectHintLabel,
-                                        selectedHintLabel:
-                                            propsDefaults.selectedHintLabel,
-                                        focusOnHover,
-                                    }" :key="i" class="vv-dropdown-option" @click.passive="onInput(item)"
+                        <template v-for="(entry, index) in listedOptions" :key="index">
+                            <VvDropdownOptgroup v-if="'group' in entry" :label="getOptionLabel(entry.group)">
+                                <slot
+                                    name="option-group" v-bind="{
+                                        option: entry.group,
+                                        selectedOptions,
+                                    }"
                                 >
-                                    <!-- @slot Slot for option customization -->
-                                    <slot
-                                        name="option" v-bind="{
-                                            option: item,
-                                            selectedOptions,
-                                            selected: isOptionSelected(item),
-                                            disabled: isOptionDisabledOrNotSelectable(item),
-                                        }"
-                                    >
-                                        {{ getOptionLabel(item) }}
-                                    </slot>
-                                </VvDropdownOption>
-                            </template>
+                                    {{ getOptionLabel(entry.group) }}
+                                </slot>
+                            </VvDropdownOptgroup>
                             <VvDropdownOption
                                 v-else v-bind="{
-                                    selected: isOptionSelected(option),
-                                    disabled: isOptionDisabledOrNotSelectable(option),
+                                    selected: isOptionSelected(entry.option),
+                                    disabled: isOptionDisabledOrNotSelectable(entry.option),
                                     unselectable: isUnselectable,
                                     deselectHintLabel:
                                         propsDefaults.deselectHintLabel,
@@ -741,18 +823,34 @@ export default {
                                     selectedHintLabel:
                                         propsDefaults.selectedHintLabel,
                                     focusOnHover,
-                                }" class="vv-dropdown-option" @click.passive="onInput(option)"
+                                }" class="vv-dropdown-option" @click.passive="onInput(entry.option)"
                             >
                                 <!-- @slot Slot for option customization -->
                                 <slot
                                     name="option" v-bind="{
-                                        option,
+                                        option: entry.option,
                                         selectedOptions,
-                                        selected: isOptionSelected(option),
-                                        disabled: isOptionDisabledOrNotSelectable(option),
+                                        selected: isOptionSelected(entry.option),
+                                        disabled: isOptionDisabledOrNotSelectable(entry.option),
+                                        description: entry.item.description,
+                                        avatar: entry.item.avatar,
+                                        icon: entry.item.icon,
                                     }"
                                 >
-                                    {{ getOptionLabel(option) }}
+                                    <template v-if="hasItemKeys">
+                                        <span v-if="entry.item.hasMedia" class="vv-dropdown-option__media">
+                                            <ItemAvatar :item="entry.item" modifiers="surface" />
+                                        </span>
+                                        <span class="vv-dropdown-option__content">
+                                            <span class="vv-dropdown-option__title">{{ entry.item.label }}</span>
+                                            <span v-if="entry.item.description" class="vv-dropdown-option__description">
+                                                {{ entry.item.description }}
+                                            </span>
+                                        </span>
+                                    </template>
+                                    <template v-else>
+                                        {{ entry.item.label }}
+                                    </template>
                                 </slot>
                             </VvDropdownOption>
                         </template>

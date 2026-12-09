@@ -42,6 +42,14 @@ const pressed = computed(() => {
 // dropdown parent
 const { role, onAction: onDropdownAction } = useInjectedDropdownAction()
 
+// the role of a menu item comes from the dropdown, or from the component
+// that renders the action, as VvNavItem gives `role="menuitem"` as an
+// attribute; Vue tracks the attributes read in a computed
+const attrs = useAttrs()
+const isMenuitem = computed(
+    () => (role?.value ?? attrs.role) === ActionRoles.menuitem,
+)
+
 /**
  * @description The tag defined by props.
  * @returns {string} The tag.
@@ -66,15 +74,17 @@ const hasTag = computed(() => {
 const hasProps = computed(() => {
     const toReturn = {
         ...dropdownAria?.value,
+        // ARIA goes through attribute keys: a camelCase `ariaPressed` is a
+        // property of the element, and Vue clears a property set back to
+        // `undefined` to an empty string, which left `aria-pressed=""`.
+        // A toggle says whether it is pressed, `false` included; a button
+        // that is not a toggle leaves `pressed` unset and says nothing.
         // A dropdown it opens says it is open through `aria-expanded`, which
         // `dropdownAria` carries, and a `menuitem` takes no `aria-pressed`:
         // the nested trigger of a menu was invalid while its menu was open
-        ariaPressed:
-            props.pressed && role?.value !== ActionRoles.menuitem
-                ? true
-                : undefined,
-        ariaLabel: props.ariaLabel,
-        role: role?.value,
+        'aria-pressed': isMenuitem.value ? undefined : props.pressed,
+        'aria-label': props.ariaLabel,
+        'role': role?.value,
     }
     switch (hasTag.value) {
         case ActionTag.a:

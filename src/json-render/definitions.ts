@@ -49,6 +49,13 @@ const labelValueOption = z.object({
     value: z.union([z.string(), z.number(), z.boolean()]),
 })
 
+/** A combobox option drawn as an item, through the keys of the combobox. */
+const comboboxOption = labelValueOption.extend({
+    description: z.string().nullish().describe('Second line of the option, read through descriptionKey'),
+    avatar: z.string().nullish().describe('Image URL of the avatar of the option, read through avatarKey'),
+    icon: z.string().nullish().describe('Icon name drawn on the avatar tile, read through iconKey'),
+})
+
 const navItem = z.object({
     label: z.string(),
     to: z.string().nullish(),
@@ -185,11 +192,15 @@ export const BadgeDefinition = {
 export const AvatarDefinition = {
     props: z.object({
         imgSrc: z.string().nullish(),
+        name: z
+            .string()
+            .nullish()
+            .describe('Name the avatar stands for: its initials are shown without an image, and it is the accessible name'),
         modifiers,
     }),
     slots: ['default'],
     description:
-        'User avatar component displaying a profile image. Falls back to default slot content when no image is provided.',
+        'User avatar component displaying a profile image. Without an image it shows the initials of name, or the default slot content.',
 }
 
 export const AvatarGroupDefinition = {
@@ -370,7 +381,7 @@ export const SelectDefinition = {
         floating: z.boolean().nullish().describe('Floating label animation'),
     }),
     description:
-        'Native select dropdown. Pass options as an array of {label, value} objects. Use $bindState for two-way binding.',
+        'Native select dropdown. Pass options as an array of {label, value} objects. Use $bindState for two-way binding. With multiple, the quiet modifier gives the checked options a neutral surface and a medium weight instead of the brand surface.',
 }
 
 export const CheckboxDefinition = {
@@ -428,13 +439,29 @@ export const RadioGroupDefinition = {
 export const ComboboxDefinition = {
     props: z.object({
         ...formFieldProps,
-        options: z.array(labelValueOption),
+        options: z.array(comboboxOption),
         placeholder: z.string().nullish(),
         searchable: z.boolean().nullish(),
         multiple: z.boolean().nullish(),
+        descriptionKey: z
+            .string()
+            .nullish()
+            .describe('Option field shown as a second line, searched too: "description"'),
+        avatarKey: z
+            .string()
+            .nullish()
+            .describe('Option field with the image of an avatar before the label, which shows the initials of the label without one: "avatar"'),
+        iconKey: z
+            .string()
+            .nullish()
+            .describe('Option field with an icon drawn on the avatar tile, for an option that stands for no record: "icon"'),
+        dropdownModifiers: z
+            .string()
+            .nullish()
+            .describe('Modifiers of the list, "mobile" by default. "mobile quiet" gives the chosen option a neutral surface, a medium weight and a check'),
     }),
     description:
-        'Combobox dropdown with optional search and multi-select. Use $bindState for two-way binding.',
+        'Combobox dropdown with optional search and multi-select. Use $bindState for two-way binding. With descriptionKey, avatarKey or iconKey each option is drawn as an item (tile, label, description), and the chosen value repeats it on one line.',
 }
 
 export const InputFileDefinition = {

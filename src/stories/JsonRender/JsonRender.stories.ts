@@ -12,6 +12,7 @@ import {
     dialogWithoutTitleTest,
     fieldsWithoutLabelTest,
     iconOnlyButtonTest,
+    itemOptionsTest,
     namedSlotsTest,
 } from './JsonRender.test'
 
@@ -261,4 +262,45 @@ export const DialogWithoutTitle: Story = {
         },
     }),
     play: dialogWithoutTitleTest,
+}
+
+const itemOptionsSpec: Spec = {
+    root: 'stack',
+    elements: {
+        stack: {
+            type: 'Card',
+            props: { title: 'Assignment' },
+            children: ['assignee', 'owner'],
+        },
+        assignee: {
+            type: 'Combobox',
+            props: {
+                name: 'assignee',
+                label: 'Assignee',
+                options: [
+                    { label: 'Mario Rossi', value: 'u1', description: 'mario.rossi@example.com' },
+                    { label: 'Anyone', value: 'any', description: 'The first one free', icon: 'group' },
+                ],
+                descriptionKey: 'description',
+                avatarKey: 'avatar',
+                iconKey: 'icon',
+                dropdownModifiers: 'mobile quiet',
+            },
+            children: [],
+        },
+        owner: {
+            type: 'Avatar',
+            props: { name: 'Anna Verdi' },
+            children: [],
+        },
+    },
+}
+
+/**
+ * A combobox whose options the keys draw as items, and an avatar that shows
+ * the initials of its `name`.
+ */
+export const ItemOptions: Story = {
+    render: renderSpec(itemOptionsSpec),
+    play: context => itemOptionsTest(context, itemOptionsSpec),
 }

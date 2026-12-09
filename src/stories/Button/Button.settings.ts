@@ -15,7 +15,7 @@ export const defaultArgs: Meta<typeof VvButton>['args'] = {
     toggle: false,
     unselectable: true,
     loading: false,
-    pressed: false,
+    pressed: undefined,
     active: false,
     disabled: false,
     rel: 'noopener noreferrer',
@@ -86,10 +86,11 @@ export const argTypes: ArgTypes = {
     ...LoadingArgTypes,
     ...DisabledArgTypes,
     pressed: {
-        description: 'Whether the button is pressed',
+        description:
+            'Whether the button is pressed. On a toggle, `true` or `false` renders `aria-pressed="true"` or `"false"`; a button that is not a toggle leaves it unset and renders no `aria-pressed`',
         control: { type: 'boolean' },
         table: {
-            defaultValue: { summary: 'false' },
+            defaultValue: { summary: 'undefined' },
         },
     },
     active: {

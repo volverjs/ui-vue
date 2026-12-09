@@ -573,6 +573,40 @@ export function actionClickTest(keepOpen: boolean) {
 }
 
 /**
+ * No action of the menu takes `aria-pressed`, `pressed` set to `true`, to
+ * `false` or not set, and the trigger takes none from the open dropdown: it
+ * says it is open through `aria-expanded`. The `pressed` class still follows
+ * the prop on an action and the open dropdown on the trigger.
+ */
+export async function actionPressedTest({ canvasElement }: PlayAttributes) {
+    const trigger = await within(canvasElement).findByTestId('trigger')
+    const actions = () => [
+        ...canvasElement.querySelectorAll<HTMLElement>('.vv-dropdown-action'),
+    ]
+
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    await expect(trigger).not.toHaveAttribute('aria-pressed')
+
+    await userEvent.click(trigger)
+    await waitFor(() => expect(actions()[0]).toBeVisible())
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    await expect(trigger).not.toHaveAttribute('aria-pressed')
+    await expect(trigger).toHaveClass('pressed')
+
+    await expect(actions()).toHaveLength(3)
+    for (const action of actions()) {
+        await expect(action).toHaveAttribute('role', 'menuitem')
+        await expect(action).not.toHaveAttribute('aria-pressed')
+    }
+    await expect(actions()[0]).toHaveClass('pressed')
+    await expect(actions()[1]).not.toHaveClass('pressed')
+    await expect(actions()[2]).not.toHaveClass('pressed')
+    await expect(
+        canvasElement.querySelector('.vv-dropdown'),
+    ).toHaveNoViolations()
+}
+
+/**
  * A click on the item that opens a nested dropdown opens it and leaves the
  * outer one open; a click on an item of the nested one closes both and gives
  * the focus back to the trigger.

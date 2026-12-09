@@ -33,4 +33,11 @@ export const argTypes: ArgTypes = {
         },
         description: 'The image url',
     },
+    name: {
+        control: {
+            type: 'text',
+        },
+        description:
+            'The name the avatar stands for: its initials without an image and without a slot, and the accessible name',
+    },
 }

@@ -8,9 +8,14 @@ import {
     ariaDescribedbyTest,
     ariaLabelTest,
     autoOpenEscapeTest,
+    clearAndRetypeTest,
+    clearSearchTest,
+    debouncedSearchTest,
     defaultTest,
     focusMovedWhileOpeningTest,
+    focusOnHoverTouchTest,
     keyboardTest,
+    searchInTurkishLocaleTest,
     shiftTabOutTest,
 } from './Combobox.test'
 
@@ -125,12 +130,103 @@ export const Searchable: Story = {
 }
 
 /**
+ * `update:search` follows `debounceSearch`: four letters typed within the
+ * delay reach the consumer once, as the whole text, after the delay.
+ */
+export const DebouncedSearch: Story = {
+    args: {
+        ...defaultArgs,
+        searchable: true,
+        debounceSearch: 300,
+    },
+    render: args => ({
+        components: { VvCombobox },
+        setup() {
+            const searches = ref<string[]>([])
+            return { args, inputValue: ref(), searches }
+        },
+        template: /* html */ `
+			<vv-combobox v-bind="args" v-model="inputValue" data-testId="element" @update:search="searches.push($event)" />
+			<div>Searches: <span data-testId="searches">{{ searches.length }}</span></div>
+			<div>Last search: <span data-testId="search">{{ searches.at(-1) }}</span></div>
+		`,
+    }),
+    play: debouncedSearchTest,
+}
+
+/**
  * An option focused while the list fades in keeps the focus once it has: the
  * search field already took it on opening.
  */
 export const FocusMovedWhileOpening: Story = {
     ...Searchable,
     play: focusMovedWhileOpeningTest,
+}
+
+/**
+ * The clear action empties the search the consumer holds, which hears it
+ * through `update:search` and the deprecated `change:search` alike.
+ */
+export const ClearSearch: Story = {
+    args: {
+        ...defaultArgs,
+        searchable: true,
+        keepSearch: true,
+        showClearAction: true,
+        debounceSearch: 300,
+    },
+    render: args => ({
+        components: { VvCombobox },
+        setup() {
+            const changes = ref<string[]>([])
+            return { args, inputValue: ref('Option 1'), search: ref(''), changes }
+        },
+        template: /* html */ `
+			<vv-combobox
+				v-bind="args"
+				v-model="inputValue"
+				v-model:search="search"
+				data-testId="element"
+				@change:search="changes.push($event)"
+			/>
+			<div>Value: <span data-testId="value">{{ inputValue }}</span></div>
+			<div>Search: <span data-testId="search">{{ search }}</span></div>
+			<div>Changes: <span data-testId="changes">{{ changes.join('|') }}</span></div>
+		`,
+    }),
+    play: clearSearchTest,
+}
+
+/**
+ * A search cleared and typed again within `debounceSearch` reaches the model
+ * once the delay is over, as any other text typed.
+ */
+export const ClearAndRetype: Story = {
+    ...ClearSearch,
+    play: clearAndRetypeTest,
+}
+
+/**
+ * The search ignores accents and case by the rules of no locale: in a Turkish
+ * locale "ipek" finds "İpek" and "elodie" finds "ÉLODIE".
+ */
+export const SearchInTurkishLocale: Story = {
+    ...Default,
+    args: {
+        ...defaultArgs,
+        searchable: true,
+        options: ['İpek Yılmaz', 'ÉLODIE DURAND', 'Mario Rossi'],
+    },
+    play: searchInTurkishLocaleTest,
+}
+
+/**
+ * `focusOnHover` follows a mouse alone: a tap on an option leaves the focus
+ * where it was, and a mouse over an option moves it there.
+ */
+export const FocusOnHoverTouch: Story = {
+    ...Searchable,
+    play: focusOnHoverTouchTest,
 }
 
 export const KeepSearch: Story = {

@@ -44,10 +44,12 @@ declare global {
   const filterFileList: typeof import('./src/utils/FileUtilities').filterFileList
   const findIndexInList: typeof import('./src/utils/ObjectUtilities').findIndexInList
   const findScrollContainer: typeof import('./src/utils/DomUtilities').findScrollContainer
+  const foldForSearch: typeof import('./src/utils/StringUtilities').foldForSearch
   const getCurrentInstance: typeof import('vue').getCurrentInstance
   const getCurrentScope: typeof import('vue').getCurrentScope
   const getCurrentWatcher: typeof import('vue').getCurrentWatcher
   const getDateFromInputValue: typeof import('./src/utils/DateUtilities').getDateFromInputValue
+  const getInitials: typeof import('./src/utils/StringUtilities').getInitials
   const getInputValueFromDate: typeof import('./src/utils/DateUtilities').getInputValueFromDate
   const h: typeof import('vue').h
   const ignorableWatch: typeof import('@vueuse/core').ignorableWatch
