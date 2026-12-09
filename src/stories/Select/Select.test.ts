@@ -2,6 +2,7 @@ import type { PlayAttributes } from '@/test/types'
 import { within } from 'storybook/test'
 import { expect } from '@/test/expect'
 import { sleep } from '@/test/sleep'
+import { inBothThemes } from '@/test/theme'
 
 export async function defaultTest({ canvasElement, args }: PlayAttributes) {
     const element = await within(canvasElement).findByTestId('element')
@@ -126,4 +127,29 @@ export async function beforeSelectTest({ canvasElement }: PlayAttributes) {
         select.getBoundingClientRect().height,
     )
     await expect(element).toHaveNoViolations()
+}
+
+/**
+ * Under `quiet` a checked option of a multiple select takes the neutral surface
+ * of `--color-surface-1` and a medium weight, instead of the brand surface.
+ */
+export async function multipleQuietTest({ canvasElement }: PlayAttributes) {
+    const element = await within(canvasElement).findByTestId('element')
+    const select = element.querySelector('select') as HTMLSelectElement
+    const option = (label: string) =>
+        [...select.options].find(item => item.text.trim() === label) as HTMLOptionElement
+    const [first, second] = [option('Option 1'), option('Option 2')]
+    await expect(element).toHaveClass('vv-select--quiet')
+    await expect(second.selected).toBe(true)
+
+    const probe = document.createElement('span')
+    probe.style.backgroundColor = 'var(--color-surface-1)'
+    element.append(probe)
+    const surface = getComputedStyle(probe).backgroundColor
+    probe.remove()
+    await expect(getComputedStyle(second).backgroundColor).toBe(surface)
+    await expect(getComputedStyle(second).fontWeight).toBe('500')
+    await expect(getComputedStyle(first).backgroundColor).not.toBe(surface)
+
+    await inBothThemes(() => expect(element).toHaveNoViolations())
 }

@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { ref } from 'vue'
 import VvSelect from '@/components/VvSelect/VvSelect.vue'
 import { argTypes, defaultArgs } from './Select.settings'
-import { ariaDescribedbyTest, ariaLabelTest, defaultTest } from './Select.test'
+import { ariaDescribedbyTest, ariaLabelTest, defaultTest, multipleQuietTest } from './Select.test'
 
 const meta: Meta<typeof VvSelect> = {
     title: 'Components/Select',
@@ -64,6 +65,29 @@ export const Multiple: Story = {
         ...defaultArgs,
         multiple: true,
     },
+}
+
+/**
+ * `quiet` on a multiple select gives the checked options a neutral surface and
+ * a medium weight instead of the brand surface.
+ */
+export const MultipleQuiet: Story = {
+    args: {
+        ...defaultArgs,
+        multiple: true,
+        modifiers: 'quiet',
+    },
+    render: args => ({
+        components: { VvSelect },
+        setup() {
+            return { args, inputValue: ref(['Option 2']) }
+        },
+        template: /* html */ `
+			<vv-select v-bind="args" v-model="inputValue" data-testId="element" />
+			<div>Value: <span data-testId="value">{{ inputValue }}</span></div>
+		`,
+    }),
+    play: multipleQuietTest,
 }
 
 export const Unselectable: Story = {
