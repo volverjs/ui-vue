@@ -325,13 +325,25 @@ componentsSources.forEach(({ name, entry }) => {
     }))
 })
 
-// sort exports
-packageJson.exports = Object.keys(packageJson.exports)
-    .sort((a, b) => (a === '.' ? -1 : b === '.' ? 1 : a > b))
-    .reduce((exports, key) => {
-        exports[key] = packageJson.exports[key]
-        return exports
-    }, {})
+// sort the exports, `.` first, and the paths of `typesVersions`. The
+// comparator returned a boolean, which is no order: the keys kept the order
+// glob found the files in, and glob 15 walks in another one
+function byKey(a, b) {
+    if (a === b) {
+        return 0
+    }
+    if (a === '.' || b === '.') {
+        return a === '.' ? -1 : 1
+    }
+    return a < b ? -1 : 1
+}
+function sortKeys(object) {
+    return Object.fromEntries(
+        Object.entries(object).sort(([a], [b]) => byKey(a, b)),
+    )
+}
+packageJson.exports = sortKeys(packageJson.exports)
+packageJson.typesVersions['*'] = sortKeys(packageJson.typesVersions['*'])
 
 // update package.json
 fs.writeFileSync('./package.json', JSON.stringify(packageJson, null, 2))
