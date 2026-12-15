@@ -61,13 +61,21 @@ function scheduleCollapse() {
 }
 onBeforeUnmount(() => clearTimeout(collapseTimer))
 
+/**
+ * True while a choice gives the focus back to the field, until the watchers of
+ * that focus have run: with `autoOpen` the focus opened the list again. See
+ * `focusAfterChoice`.
+ */
+let focusingAfterChoice = false
+
 watch(focused, (newValue) => {
     if (!props.autoOpen) {
         return
     }
     if (newValue && !expanded.value) {
-        // the dropdown gives the focus back on Esc: the list stays closed
-        if (dropdownEl.value?.restoringFocus) {
+        // the dropdown gives the focus back on Esc, and a choice gives it back
+        // too: the list stays closed
+        if (dropdownEl.value?.restoringFocus || focusingAfterChoice) {
             return
         }
         clearTimeout(collapseTimer)
@@ -519,8 +527,33 @@ function onInput(option: string | Option) {
         }
     }
     if (!props.multiple && !props.keepOpen) {
+        focusAfterChoice()
         collapse()
     }
+}
+
+/**
+ * The list closes on a single choice, and the focus inside it, on the option
+ * or in the search, was left on the body when it hid: outside the field, and
+ * outside a dialog the field is in. It goes back to the field, as on `Esc`.
+ * A focus outside the list stays where it is, as a control in a slot of the
+ * field when `autoselectFirst` chooses an option that arrived late.
+ */
+function focusAfterChoice() {
+    const field = inputEl.value
+    // the floating element of the dropdown, a child of the wrapper
+    const list = wrapperEl.value?.querySelector(':scope > .vv-dropdown')
+    // inside a shadow root `document.activeElement` is the host
+    const root = field?.getRootNode() as Document | ShadowRoot | undefined
+    const active = root?.activeElement
+    if (!expanded.value || !field || !active || !list?.contains(active)) {
+        return
+    }
+    focusingAfterChoice = true
+    setTimeout(() => {
+        focusingAfterChoice = false
+    })
+    field.focus({ preventScroll: true })
 }
 
 /**
