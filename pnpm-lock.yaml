@@ -259,11 +259,11 @@ importers:
         specifier: ^2.0.0
         version: 2.0.0
       '@json-render/core':
-        specifier: ^0.23.2
-        version: 0.23.2(zod@4.6.7)
+        specifier: ^0.24.0
+        version: 0.24.0(zod@4.6.7)
       '@json-render/vue':
-        specifier: ^0.23.2
-        version: 0.23.2(vue@3.5.47(typescript@6.0.3))(zod@4.6.7)
+        specifier: ^0.24.0
+        version: 0.24.0(vue@3.5.47(typescript@6.0.3))(zod@4.6.7)
       '@nabla/vite-plugin-eslint':
         specifier: ^3.0.1
         version: 3.0.1(eslint@10.17.0(supports-color@8.1.1))(supports-color@8.1.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.1)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4)(yaml@2.9.0))
@@ -1679,13 +1679,13 @@ packages:
   '@jridgewell/trace-mapping@0.3.9':
     resolution: {integrity: sha512-3Belt6tdc8bPgAtbcmdtNJlirVoTmEb5e2gC94PnkwEW9jI6CAHUeoG85tjWP5WquqfavoMtMwiG4P926ZKKuQ==}
 
-  '@json-render/core@0.23.2':
-    resolution: {integrity: sha512-2BRXjS2uWLLmlPnlw9kvtCYJFSmnYqBhUyqf6dx7MheKhedGoz80rf4s0XTdGDVue2MLwnFqpcamcEnHi1HLeQ==}
+  '@json-render/core@0.24.0':
+    resolution: {integrity: sha512-RoKG8fNTXJ2ovwT1tvb3f6xyjDrzqZo9LTelZZoYnssuMA50oxTlWyBgjWJNy4TP+C/iFNNaI/Qcv/JPS7Te1w==}
     peerDependencies:
       zod: ^4.0.0
 
-  '@json-render/vue@0.23.2':
-    resolution: {integrity: sha512-c0GmI+4KEaGOQIF4GwDkYTfRkB/fHJVw/N5CmznlhaGXwe41HzYmxFeWXt0qm56h/gWPf4GcRZsbADMoG7XcOA==}
+  '@json-render/vue@0.24.0':
+    resolution: {integrity: sha512-Vr3qq56TzZEngNq3PUhgwolv4KwjopLF1HY7GSH1ldgtD8liY7qwOTxvX7/2D341ztPZke2pH1LZsHkWQpBEiQ==}
     peerDependencies:
       vue: ^3.5.0
       zod: ^4.0.0
@@ -7362,13 +7362,13 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@json-render/core@0.23.2(zod@4.6.7)':
+  '@json-render/core@0.24.0(zod@4.6.7)':
     dependencies:
       zod: 4.6.7
 
-  '@json-render/vue@0.23.2(vue@3.5.47(typescript@6.0.3))(zod@4.6.7)':
+  '@json-render/vue@0.24.0(vue@3.5.47(typescript@6.0.3))(zod@4.6.7)':
     dependencies:
-      '@json-render/core': 0.23.2(zod@4.6.7)
+      '@json-render/core': 0.24.0(zod@4.6.7)
       vue: 3.5.47(typescript@6.0.3)
       zod: 4.6.7
 
