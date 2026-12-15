@@ -189,6 +189,18 @@ export async function keepOpenEscapeTest({ canvasElement }: PlayAttributes) {
     await waitFor(() => expect(inner).toHaveProperty('open', false))
     await expect(pressEscape(document.body)).toBe(true)
 
+    // a dialog whose opening a `beforetoggle` listener refuses is not on top
+    const refuse = (event: Event) => event.preventDefault()
+    inner.addEventListener('beforetoggle', refuse)
+    try {
+        await userEvent.click(within(element).getByTestId('open-inner'))
+        await waitFor(() => expect(inner.style.display).toBe(''))
+        await expect(inner).toHaveProperty('open', false)
+        await expect(pressEscape(document.body)).toBe(true)
+    } finally {
+        inner.removeEventListener('beforetoggle', refuse)
+    }
+
     // a dialog of the page shown over it keeps the key, with the focus in a
     // shadow root inside it too
     const foreign = document.createElement('dialog')

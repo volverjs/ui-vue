@@ -77,7 +77,11 @@ const dialogTransitionHandlers = {
         if (!dialog.open) {
             dialog.showModal()
         }
-        markShown(dialog)
+        // a `beforetoggle` listener can refuse the opening, and no `close`
+        // would take the dialog off the top again
+        if (dialog.open) {
+            markShown(dialog)
+        }
         emit('open')
         emit('enter')
     },
@@ -181,7 +185,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
     if (
         !props.keepOpen
         || !dialog?.open
-        || shownDialogs[shownDialogs.length - 1] !== dialog
+        || shownDialogs.at(-1) !== dialog
     ) {
         return
     }
