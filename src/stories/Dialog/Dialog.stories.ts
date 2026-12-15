@@ -165,7 +165,7 @@ export const KeepOpenEscapeKeepAlive: Story = {
         components: {
             DialogPage: defineComponent({
                 components: { VvDialog },
-                props: ['args', 'bounce'],
+                props: { args: Object, bounce: Boolean },
                 emits: ['leave'],
                 data: () => ({ open: true, inner: false }),
                 // a page that moves on as soon as it comes back, as a guard
@@ -185,7 +185,7 @@ export const KeepOpenEscapeKeepAlive: Story = {
 				`,
             }),
             OtherPage: {
-                props: ['args', 'bounce'],
+                props: { args: Object, bounce: Boolean },
                 emits: ['back', 'bounce'],
                 template: /* html */ `
 					<p data-testId="other">Another page</p>
