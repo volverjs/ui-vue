@@ -167,9 +167,29 @@ function forgetShown() {
     shownEl = undefined
 }
 onBeforeUnmount(forgetShown)
-// a `KeepAlive` takes the dialog out of the document, which drops it from the
-// top layer with no `close`: kept on top, it held `Esc` back in the whole page
-onDeactivated(forgetShown)
+// A `KeepAlive` takes the dialog out of the document, which drops it from the
+// top layer with no `close`: kept on top, it held `Esc` back in the whole page.
+// Back in the document the dialog is still open, but no longer modal: no
+// backdrop, the page behind it within reach and no `cancel` on `Esc`. It is
+// shown as modal again, and takes its place on top.
+let shownWhenDeactivated = false
+onDeactivated(() => {
+    shownWhenDeactivated = shownEl !== undefined
+    forgetShown()
+})
+onActivated(() => {
+    const dialog = dialogEl.value
+    const reopen = shownWhenDeactivated && isOpened.value && dialog?.open
+    shownWhenDeactivated = false
+    if (!reopen) {
+        return
+    }
+    dialog.close()
+    dialog.showModal()
+    if (dialog.open) {
+        markShown(dialog)
+    }
+})
 
 // The browser lets a page hold `Esc` back once for each user activation: a
 // second `Esc` in a row sends a `cancel` the page cannot prevent, and closed a

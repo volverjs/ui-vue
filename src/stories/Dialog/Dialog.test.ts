@@ -234,6 +234,15 @@ export async function keepOpenEscapeKeepAliveTest({ canvasElement }: PlayAttribu
     await canvas.findByTestId('other')
     await expect(element.isConnected).toBe(false)
     await expect(pressEscape(document.body)).toBe(false)
+
+    // back in the document it was open but no longer modal: no backdrop, the
+    // page behind it within reach and no `cancel` on `Esc`. It is modal again,
+    // on top, and takes the key again
+    await userEvent.click(canvas.getByTestId('back'))
+    await waitFor(() => expect(element.isConnected).toBe(true))
+    await waitFor(() => expect(element.matches(':modal')).toBe(true))
+    await expect(element).toHaveProperty('open', true)
+    await expect(pressEscape(document.body)).toBe(true)
 }
 
 export async function reopenOnCloseTest({ canvasElement }: PlayAttributes) {

@@ -152,7 +152,8 @@ export const KeepOpenEscape: Story = {
 
 /**
  * A `keepOpen` dialog in a page kept by a `KeepAlive`: once the page is left,
- * the dialog takes `Esc` no more.
+ * the dialog takes `Esc` no more, and back on the page it is modal again and
+ * takes `Esc` again.
  */
 export const KeepOpenEscapeKeepAlive: Story = {
     args: {
@@ -173,7 +174,12 @@ export const KeepOpenEscapeKeepAlive: Story = {
 				`,
             },
             OtherPage: {
-                template: /* html */ `<p data-testId="other">Another page</p>`,
+                props: ['args'],
+                emits: ['back'],
+                template: /* html */ `
+					<p data-testId="other">Another page</p>
+					<button class="vv-button" @click="$emit('back')" data-testId="back">Back to the dialog</button>
+				`,
             },
         },
         setup() {
@@ -182,7 +188,7 @@ export const KeepOpenEscapeKeepAlive: Story = {
         data: () => ({ page: 'DialogPage' }),
         template: /* html */ `
 			<KeepAlive>
-				<component :is="page" :args="args" @leave="page = 'OtherPage'" />
+				<component :is="page" :args="args" @leave="page = 'OtherPage'" @back="page = 'DialogPage'" />
 			</KeepAlive>
 		`,
     }),
