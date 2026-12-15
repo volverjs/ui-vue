@@ -313,8 +313,8 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(playwright@1.66.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.1)(sass-embedded@1.109.0)(sass@1.109.0)(terser@5.51.4)(yaml@2.9.0))(vitest@5.1.2)
       '@volverjs/style':
-        specifier: 0.1.36
-        version: 0.1.36
+        specifier: 0.1.40
+        version: 0.1.40
       '@vue/compiler-sfc':
         specifier: ^3.5.47
         version: 3.5.47
@@ -2751,8 +2751,8 @@ packages:
       typescript:
         optional: true
 
-  '@volverjs/style@0.1.36':
-    resolution: {integrity: sha512-Cml1i8I+02bpZubvwloDLblXKx5pkVG69Qnj0qnxbiyrOurHMosD5OobPwA8C/KN5nZtf9RwIbnNrQuoTyH0XA==}
+  '@volverjs/style@0.1.40':
+    resolution: {integrity: sha512-DUSQc4Ihk8iKXCbOpVovTSKnUQ9W7QNXUpa7kxpzqayWkvwSXaaOfo1xp3l6qWxSotwrxw2vsfmNnbekHdJDcA==}
     engines: {node: '>= 20.x'}
 
   '@vue/compiler-core@3.5.46':
@@ -8443,7 +8443,7 @@ snapshots:
     optionalDependencies:
       typescript: 6.0.3
 
-  '@volverjs/style@0.1.36': {}
+  '@volverjs/style@0.1.40': {}
 
   '@vue/compiler-core@3.5.46':
     dependencies:
