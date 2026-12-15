@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.0.34]
+
+### Changed
+
+- The patch and minor releases `ncu` offers, taking only those published at least two days before: Storybook to 10.6.10, `vue` and `@vue/compiler-sfc` to 3.5.47, `vite` to 8.4.2, `vitest`, `@vitest/browser` and `@vitest/browser-playwright` to 5.1.2, `playwright` to 1.66.0, `@vitejs/plugin-vue` to 6.1.1, `vue-tsc` to 3.4.1, `eslint` to 10.17.0, `@babel/core` to 8.1.7 and its two presets to 8.1.5, `sass-embedded` to 1.109.0, `glob` to 14.0.9, `prettier` to 3.10.2, `@types/node` to 26.6.12 and `baseline-browser-mapping` to 2.11.44 among the development dependencies, `@iconify/vue` to 5.0.6 and `@tanstack/vue-virtual` to 3.13.60 among the runtime ones, which moves `@tanstack/virtual-core` from 3.19.13 to 3.20.0, and `@iconify/utils` to 3.1.8 and `yargs` to 18.2.1 among the optional ones, which the `generate-icons` bin uses. The peer dependency floors do not move. The install ran with `minimumReleaseAge` at two days, given on the command line, and the stories pass on a cold cache, as in CI, with no change. Held back: `@tanstack/vue-virtual` 3.14.0, `prettier` 3.10.3, `vite` 8.4.4 and `unimport` 7.2.1, published in the last two days, and `pnpm` 12.29.0: a standalone pnpm that switches to the version in `packageManager` fails to install it, as it failed with 12.28.0, since the native binary of `@pnpm/exe` is never put in place and every command then ends with `ENOEXEC`, so `packageManager` stays at 12.23.0.
+
 ## [0.0.33] - 2026-12-09
 
 ### Changed
