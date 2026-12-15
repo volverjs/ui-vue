@@ -268,6 +268,9 @@ export async function keepOpenEscapeKeepAliveTest({ canvasElement }: PlayAttribu
     await userEvent.click(within(inner).getByRole('button', { name: 'Close' }))
     await waitFor(() => expect(inner).toHaveProperty('open', false))
     await expect(pressEscape(document.body)).toBe(true)
+
+    // check accessibility of the dialog brought back
+    await expect(element).toHaveNoViolations()
 }
 
 export async function reopenOnCloseTest({ canvasElement }: PlayAttributes) {
