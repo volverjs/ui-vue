@@ -225,7 +225,8 @@ A standalone `VvCheckbox` bound to a boolean needs both values, otherwise the un
 `VvCombobox` emits `update:search` (use `v-model:search`) once, with the latest text typed, when
 `debounceSearch` is over: the keys typed within the delay make a single update. Its default
 filter searches the label and the description, ignoring accents and case; pass a `searchFunction`
-for async filtering. It renders a `VvSelect` when `native` is true. Slots: `option`
+for async filtering. A single choice closes the list and gives the focus back to the field, which
+stays closed with `autoOpen` too. It renders a `VvSelect` when `native` is true. Slots: `option`
 (`{ option, selectedOptions, selected, disabled, description, avatar, icon }`), `option-group`,
 `value`, `placeholder`, `no-results`, `no-options`, `dropdown::before`, `dropdown::after`,
 `before`, `after` and the hint family.
