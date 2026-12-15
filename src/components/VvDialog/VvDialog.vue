@@ -182,19 +182,28 @@ onBeforeUnmount(forgetShown)
 let orderWhenDeactivated: number | undefined
 onDeactivated(() => {
     deactivated = true
-    orderWhenDeactivated = shownEl ? shownOrder : undefined
+    // a dialog not shown again yet keeps the order it waits with
+    if (shownEl) {
+        orderWhenDeactivated = shownOrder
+    }
     forgetShown()
 })
 onActivated(() => {
     deactivated = false
     const order = orderWhenDeactivated
-    orderWhenDeactivated = undefined
     if (order === undefined) {
         return
     }
     reopenInOrder(order, () => {
         const dialog = dialogEl.value
-        if (!isOpened.value || !dialog?.open) {
+        // the page left again before its dialogs were shown, as a page that
+        // moves on in its own `activated` hook: out of the document the
+        // dialog cannot be shown, and it waits for the next time
+        if (deactivated || !dialog?.isConnected) {
+            return
+        }
+        orderWhenDeactivated = undefined
+        if (!isOpened.value || !dialog.open) {
             return
         }
         dialog.close()

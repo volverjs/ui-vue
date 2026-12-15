@@ -241,6 +241,17 @@ export async function keepOpenEscapeKeepAliveTest({ canvasElement }: PlayAttribu
     await expect(element.isConnected).toBe(false)
     await expect(pressEscape(document.body)).toBe(false)
 
+    // a page that moves on again in its own `activated` hook leaves before its
+    // dialogs are shown again: they stay open, out of the document, where the
+    // queued show closed them and lost their order
+    await userEvent.click(canvas.getByTestId('bounce'))
+    await sleep(100)
+    await canvas.findByTestId('other')
+    await expect(element.isConnected).toBe(false)
+    await expect(element).toHaveProperty('open', true)
+    await expect(inner).toHaveProperty('open', true)
+    await expect(pressEscape(document.body)).toBe(false)
+
     // back in the document they were open but no longer modal: no backdrop,
     // the page behind them within reach and no `cancel` on `Esc`. Both are
     // modal again, the second one still on top: Vue brings it back first, and

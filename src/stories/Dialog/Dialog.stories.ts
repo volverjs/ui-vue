@@ -153,7 +153,8 @@ export const KeepOpenEscape: Story = {
 /**
  * A `keepOpen` dialog and a dialog shown over it, in a page kept by a
  * `KeepAlive`: once the page is left, the dialogs take `Esc` no more, and back
- * on the page both are modal again, in the same order.
+ * on the page both are modal again, in the same order. A page that moves on
+ * again in its own `activated` hook leaves them open for the next time.
  */
 export const KeepOpenEscapeKeepAlive: Story = {
     args: {
@@ -162,11 +163,18 @@ export const KeepOpenEscapeKeepAlive: Story = {
     },
     render: args => ({
         components: {
-            DialogPage: {
+            DialogPage: defineComponent({
                 components: { VvDialog },
-                props: ['args'],
+                props: ['args', 'bounce'],
                 emits: ['leave'],
                 data: () => ({ open: true, inner: false }),
+                // a page that moves on as soon as it comes back, as a guard
+                // that redirects
+                activated() {
+                    if (this.bounce) {
+                        this.$emit('leave')
+                    }
+                },
                 template: /* html */ `
 					<vv-dialog v-bind="args" v-model="open" data-testId="element">
 						<button class="vv-button" @click="inner = true" data-testId="open-inner">Open another dialog</button>
@@ -175,23 +183,31 @@ export const KeepOpenEscapeKeepAlive: Story = {
 						<button class="vv-button" @click="$emit('leave')" data-testId="leave">Go to another page</button>
 					</vv-dialog>
 				`,
-            },
+            }),
             OtherPage: {
-                props: ['args'],
-                emits: ['back'],
+                props: ['args', 'bounce'],
+                emits: ['back', 'bounce'],
                 template: /* html */ `
 					<p data-testId="other">Another page</p>
 					<button class="vv-button" @click="$emit('back')" data-testId="back">Back to the dialog</button>
+					<button class="vv-button" @click="$emit('bounce')" data-testId="bounce">Back and away at once</button>
 				`,
             },
         },
         setup() {
             return { args }
         },
-        data: () => ({ page: 'DialogPage' }),
+        data: () => ({ page: 'DialogPage', bounce: false }),
         template: /* html */ `
 			<KeepAlive>
-				<component :is="page" :args="args" @leave="page = 'OtherPage'" @back="page = 'DialogPage'" />
+				<component
+					:is="page"
+					:args="args"
+					:bounce="bounce"
+					@leave="page = 'OtherPage'; bounce = false"
+					@back="page = 'DialogPage'"
+					@bounce="bounce = true; page = 'DialogPage'"
+				/>
 			</KeepAlive>
 		`,
     }),
