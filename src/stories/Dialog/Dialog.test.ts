@@ -140,6 +140,90 @@ export async function closedByBrowserTest({ canvasElement }: PlayAttributes) {
     await expect(element).toHaveNoViolations()
 }
 
+/**
+ * A `keydown` of `Esc`, as the browser sends it before it turns the key into a
+ * `cancel`: prevented, it sends no `cancel`. A test cannot press the real key
+ * (see `closedByBrowserTest`), so it reads whether the page prevented it.
+ */
+function pressEscape(target: EventTarget) {
+    const event = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+    })
+    target.dispatchEvent(event)
+    return event.defaultPrevented
+}
+
+export async function keepOpenEscapeTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const element = await canvas.findByTestId('element') as HTMLDialogElement
+    const inner = canvas.getByTestId('inner') as HTMLDialogElement
+
+    await userEvent.click(canvas.getByTestId('button'))
+    await waitFor(() => expect(element).toHaveProperty('open', true))
+
+    // the `keepOpen` dialog on top takes `Esc` wherever the focus is: in a
+    // field of its own, and on the body, where a choice in a combobox left it.
+    // A second `Esc` in a row closed it, since the browser lets a page refuse
+    // only one `cancel` for each user activation
+    await expect(pressEscape(within(element).getByTestId('field'))).toBe(true)
+    await expect(pressEscape(document.body)).toBe(true)
+
+    // a search field with a text keeps the key, which clears it
+    const search = within(element).getByTestId('search') as HTMLInputElement
+    search.value = 'text'
+    await expect(pressEscape(search)).toBe(false)
+    search.value = ''
+    await expect(pressEscape(search)).toBe(true)
+
+    // a dialog shown over it closes on `Esc` as usual
+    await userEvent.click(within(element).getByTestId('open-inner'))
+    await waitFor(() => expect(inner).toHaveProperty('open', true))
+    await expect(pressEscape(document.body)).toBe(false)
+    await expect(pressEscape(within(inner).getByTestId('inner-field'))).toBe(false)
+
+    // once it is closed, the dialog below takes the key again
+    await userEvent.click(within(inner).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(inner).toHaveProperty('open', false))
+    await expect(pressEscape(document.body)).toBe(true)
+
+    // a dialog of the page shown over it keeps the key, with the focus in a
+    // shadow root inside it too
+    const foreign = document.createElement('dialog')
+    const host = document.createElement('div')
+    const shadowField = document.createElement('input')
+    host.attachShadow({ mode: 'open' }).append(shadowField)
+    foreign.append(host)
+    canvasElement.append(foreign)
+    foreign.showModal()
+    try {
+        await expect(pressEscape(shadowField)).toBe(false)
+    } finally {
+        foreign.close()
+        foreign.remove()
+    }
+    await expect(pressEscape(document.body)).toBe(true)
+
+    // check accessibility
+    await expect(element).toHaveNoViolations()
+}
+
+export async function keepOpenEscapeKeepAliveTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const element = await canvas.findByTestId('element') as HTMLDialogElement
+    await waitFor(() => expect(element).toHaveProperty('open', true))
+    await expect(pressEscape(document.body)).toBe(true)
+
+    // the `KeepAlive` takes the dialog out of the document with no `close`:
+    // kept on top, it held `Esc` back in the whole page
+    await userEvent.click(within(element).getByTestId('leave'))
+    await canvas.findByTestId('other')
+    await expect(element.isConnected).toBe(false)
+    await expect(pressEscape(document.body)).toBe(false)
+}
+
 export async function reopenOnCloseTest({ canvasElement }: PlayAttributes) {
     const element = await within(canvasElement).findByTestId('element') as HTMLDialogElement
     const model = within(canvasElement).getByTestId('model')

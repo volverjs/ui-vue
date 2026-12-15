@@ -1,7 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import VvDialog from '@/components/VvDialog/VvDialog.vue'
 import { argTypes, defaultArgs } from './Dialog.settings'
-import { closedByBrowserTest, defaultTest, openOnMountTest, reopenOnCloseTest } from './Dialog.test'
+import {
+    closedByBrowserTest,
+    defaultTest,
+    keepOpenEscapeKeepAliveTest,
+    keepOpenEscapeTest,
+    openOnMountTest,
+    reopenOnCloseTest,
+} from './Dialog.test'
 
 const meta: Meta<typeof VvDialog> = {
     title: 'Components/Dialog',
@@ -110,6 +117,76 @@ export const KeepOpenClosedByBrowser: Story = {
 		`,
     }),
     play: closedByBrowserTest,
+}
+
+/**
+ * A `keepOpen` dialog with a form takes `Esc` wherever the focus is, so a
+ * second `Esc` in a row does not close it, and a dialog shown over it still
+ * closes on `Esc`.
+ */
+export const KeepOpenEscape: Story = {
+    args: {
+        ...defaultArgs,
+        keepOpen: true,
+    },
+    render: args => ({
+        components: { VvDialog },
+        setup() {
+            return { args }
+        },
+        data: () => ({ open: false, inner: false }),
+        template: /* html */ `
+			<vv-dialog v-bind="args" v-model="open" data-testId="element">
+				<label>Name <input data-testId="field" /></label>
+				<label>Search <input type="search" data-testId="search" /></label>
+				<button class="vv-button" @click="inner = true" data-testId="open-inner">Open another dialog</button>
+			</vv-dialog>
+			<vv-dialog v-model="inner" title="Another dialog" data-testId="inner">
+				<label>Note <input data-testId="inner-field" /></label>
+			</vv-dialog>
+			<button class="vv-button" @click="open = true" data-testId="button">Open</button>
+		`,
+    }),
+    play: keepOpenEscapeTest,
+}
+
+/**
+ * A `keepOpen` dialog in a page kept by a `KeepAlive`: once the page is left,
+ * the dialog takes `Esc` no more.
+ */
+export const KeepOpenEscapeKeepAlive: Story = {
+    args: {
+        ...defaultArgs,
+        keepOpen: true,
+    },
+    render: args => ({
+        components: {
+            DialogPage: {
+                components: { VvDialog },
+                props: ['args'],
+                emits: ['leave'],
+                data: () => ({ open: true }),
+                template: /* html */ `
+					<vv-dialog v-bind="args" v-model="open" data-testId="element">
+						<button class="vv-button" @click="$emit('leave')" data-testId="leave">Go to another page</button>
+					</vv-dialog>
+				`,
+            },
+            OtherPage: {
+                template: /* html */ `<p data-testId="other">Another page</p>`,
+            },
+        },
+        setup() {
+            return { args }
+        },
+        data: () => ({ page: 'DialogPage' }),
+        template: /* html */ `
+			<KeepAlive>
+				<component :is="page" :args="args" @leave="page = 'OtherPage'" />
+			</KeepAlive>
+		`,
+    }),
+    play: keepOpenEscapeKeepAliveTest,
 }
 
 /**

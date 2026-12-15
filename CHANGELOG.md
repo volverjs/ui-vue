@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.0.34]
+
+### Fixed
+
+- A `keepOpen` `VvDialog` stays open on a second `Esc` in a row. It prevented only the `cancel` of the dialog, and the browser lets a page refuse that once per user activation: two `Esc` in a row, or one after a first `Esc` spent elsewhere, closed the dialog and lost what was typed in its form. The dialog on top now also prevents the `keydown` of `Esc` while it is open, wherever the focus is, on the body included, and a prevented `keydown` sends no `cancel` at all. A dialog shown over it still closes on `Esc`, since only the dialog on top takes the key; a focus in another dialog and a search field with a text, which `Esc` clears, keep the key too. A close the page cannot refuse, as the back gesture of a phone, still closes it, and the model follows as before. The native `cancel` of `Esc` no longer reaches the `keepOpen` dialog on top: a listener that reacts to the key listens to `keydown`. The `KeepOpenEscape` story of `Dialog` presses `Esc` in a field, on the body, in a search field with and without a text, over a second dialog and in a shadow root inside a dialog of the page, and `KeepOpenEscapeKeepAlive` leaves the page of a dialog kept by a `KeepAlive`; both fail without the fix.
+
 ## [0.0.33] - 2026-12-09
 
 ### Changed
