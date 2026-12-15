@@ -12,6 +12,7 @@ import {
     clearSearchTest,
     debouncedSearchTest,
     defaultTest,
+    focusAfterChoiceTest,
     focusMovedWhileOpeningTest,
     focusOnHoverTouchTest,
     keyboardTest,
@@ -343,6 +344,24 @@ export const AutoOpen: Story = {
 export const AutoOpenEscape: Story = {
     ...AutoOpen,
     play: autoOpenEscapeTest,
+}
+
+/**
+ * A choice closes the list and gives the focus back to the combobox, which
+ * keeps the list closed.
+ */
+export const FocusAfterChoice: Story = {
+    ...Searchable,
+    play: focusAfterChoiceTest,
+}
+
+/**
+ * The same with `autoOpen`, where the focus given back would open the list
+ * again.
+ */
+export const AutoOpenFocusAfterChoice: Story = {
+    ...AutoOpen,
+    play: focusAfterChoiceTest,
 }
 
 /**

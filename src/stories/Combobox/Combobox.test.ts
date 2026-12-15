@@ -237,6 +237,39 @@ export async function autoOpenEscapeTest({ canvasElement }: PlayAttributes) {
 }
 
 /**
+ * A single choice closes the list and gives the focus back to the combobox,
+ * with the mouse and with the keyboard, and the list stays closed with
+ * `autoOpen` too. The focus was left on the body, outside the field and
+ * outside a dialog around it.
+ */
+export async function focusAfterChoiceTest({ canvasElement }: PlayAttributes) {
+    const element = await within(canvasElement).findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const firstOption = () => waitFor(() => {
+        const found = element.querySelector<HTMLElement>('[role="option"]')
+        expect(found).toBeVisible()
+        return found as HTMLElement
+    })
+
+    await userEvent.click(combobox)
+    await userEvent.click(await firstOption())
+    await waitFor(() => expect(combobox).toHaveAttribute('aria-expanded', 'false'))
+    await expect(combobox).toHaveFocus()
+    await sleep(500)
+    await expect(combobox).toHaveAttribute('aria-expanded', 'false')
+    await expect(combobox).toHaveFocus()
+
+    await userEvent.click(combobox)
+    const option = await firstOption()
+    option.focus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(combobox).toHaveAttribute('aria-expanded', 'false'))
+    await expect(combobox).toHaveFocus()
+    await sleep(500)
+    await expect(combobox).toHaveAttribute('aria-expanded', 'false')
+}
+
+/**
  * Typing in the search and `Tab` between the search and the options leave
  * the list open. `Shift+Tab` from the search back to the combobox takes the
  * focus out of the list, which closes, as on `Esc`, and stays closed with
