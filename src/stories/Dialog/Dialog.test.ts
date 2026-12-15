@@ -228,20 +228,34 @@ export async function keepOpenEscapeKeepAliveTest({ canvasElement }: PlayAttribu
     await waitFor(() => expect(element).toHaveProperty('open', true))
     await expect(pressEscape(document.body)).toBe(true)
 
-    // the `KeepAlive` takes the dialog out of the document with no `close`:
-    // kept on top, it held `Esc` back in the whole page
-    await userEvent.click(within(element).getByTestId('leave'))
+    // a second dialog shown over it takes the top
+    await userEvent.click(within(element).getByTestId('open-inner'))
+    const inner = canvas.getByTestId('inner') as HTMLDialogElement
+    await waitFor(() => expect(inner).toHaveProperty('open', true))
+    await expect(pressEscape(document.body)).toBe(false)
+
+    // the `KeepAlive` takes the dialogs out of the document with no `close`:
+    // kept on top, the `keepOpen` one held `Esc` back in the whole page
+    await userEvent.click(within(inner).getByTestId('leave'))
     await canvas.findByTestId('other')
     await expect(element.isConnected).toBe(false)
     await expect(pressEscape(document.body)).toBe(false)
 
-    // back in the document it was open but no longer modal: no backdrop, the
-    // page behind it within reach and no `cancel` on `Esc`. It is modal again,
-    // on top, and takes the key again
+    // back in the document they were open but no longer modal: no backdrop,
+    // the page behind them within reach and no `cancel` on `Esc`. Both are
+    // modal again, the second one still on top: Vue brings it back first, and
+    // shown again in that order the `keepOpen` one went over it. The click on
+    // the other page does not close the second one, which is not `keepOpen`:
+    // it closed it as a click outside
     await userEvent.click(canvas.getByTestId('back'))
     await waitFor(() => expect(element.isConnected).toBe(true))
     await waitFor(() => expect(element.matches(':modal')).toBe(true))
-    await expect(element).toHaveProperty('open', true)
+    await waitFor(() => expect(inner.matches(':modal')).toBe(true))
+    await expect(pressEscape(document.body)).toBe(false)
+
+    // closed, it leaves the `keepOpen` one on top, which takes the key again
+    await userEvent.click(within(inner).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(inner).toHaveProperty('open', false))
     await expect(pressEscape(document.body)).toBe(true)
 }
 

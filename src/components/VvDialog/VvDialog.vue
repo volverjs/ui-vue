@@ -103,8 +103,11 @@ const dialogTransitionHandlers = {
 }
 
 // methods
+// True while a `KeepAlive` keeps the page of the dialog out of the document: a
+// click in the page shown in its place closed the dialog of the page left
+let deactivated = false
 onClickOutside(modalWrapper, () => {
-    if (!props.keepOpen) {
+    if (!props.keepOpen && !deactivated) {
         close()
     }
 })
@@ -144,8 +147,10 @@ function onClose() {
     }
 }
 
-// the place of this dialog among the open ones, see `shownDialogs`
+// the place of this dialog among the open ones, see `shownDialogs`, and the
+// order it was shown in, see `showCount`
 let shownEl: HTMLDialogElement | undefined
+let shownOrder = 0
 function markShown(dialog: HTMLDialogElement) {
     // shown again while it was still leaving, it never left the top layer:
     // a dialog shown in the meantime is still over it
@@ -154,6 +159,7 @@ function markShown(dialog: HTMLDialogElement) {
     }
     forgetShown()
     shownEl = dialog
+    shownOrder = ++showCount
     shownDialogs.push(dialog)
 }
 function forgetShown() {
@@ -171,24 +177,32 @@ onBeforeUnmount(forgetShown)
 // top layer with no `close`: kept on top, it held `Esc` back in the whole page.
 // Back in the document the dialog is still open, but no longer modal: no
 // backdrop, the page behind it within reach and no `cancel` on `Esc`. It is
-// shown as modal again, and takes its place on top.
-let shownWhenDeactivated = false
+// shown as modal again, in the order the dialogs of the page were shown in:
+// see `reopenInOrder`.
+let orderWhenDeactivated: number | undefined
 onDeactivated(() => {
-    shownWhenDeactivated = shownEl !== undefined
+    deactivated = true
+    orderWhenDeactivated = shownEl ? shownOrder : undefined
     forgetShown()
 })
 onActivated(() => {
-    const dialog = dialogEl.value
-    const reopen = shownWhenDeactivated && isOpened.value && dialog?.open
-    shownWhenDeactivated = false
-    if (!reopen) {
+    deactivated = false
+    const order = orderWhenDeactivated
+    orderWhenDeactivated = undefined
+    if (order === undefined) {
         return
     }
-    dialog.close()
-    dialog.showModal()
-    if (dialog.open) {
-        markShown(dialog)
-    }
+    reopenInOrder(order, () => {
+        const dialog = dialogEl.value
+        if (!isOpened.value || !dialog?.open) {
+            return
+        }
+        dialog.close()
+        dialog.showModal()
+        if (dialog.open) {
+            markShown(dialog)
+        }
+    })
 })
 
 // The browser lets a page hold `Esc` back once for each user activation: a
@@ -235,6 +249,30 @@ useEventListener('keydown', (event: KeyboardEvent) => {
  * `keepOpen` one closes on `Esc` as usual.
  */
 const shownDialogs: HTMLDialogElement[] = []
+
+/** How many times a dialog was shown: the order of each in `shownDialogs`. */
+let showCount = 0
+
+/**
+ * The dialogs a `KeepAlive` brings back, shown as modal again once all of them
+ * are back. Vue runs the `activated` hooks of a page with those registered
+ * last first, so a dialog shown over another one was shown again under it:
+ * they are shown again in the order they were shown in, the last on top.
+ */
+const reopening: { order: number, reopen: () => void }[] = []
+function reopenInOrder(order: number, reopen: () => void) {
+    reopening.push({ order, reopen })
+    if (reopening.length > 1) {
+        return
+    }
+    // the `activated` hooks of a page run in the same task
+    queueMicrotask(() => {
+        const queue = reopening.splice(0).sort((a, b) => a.order - b.order)
+        for (const entry of queue) {
+            entry.reopen()
+        }
+    })
+}
 
 export default {
     name: 'VvDialog',
