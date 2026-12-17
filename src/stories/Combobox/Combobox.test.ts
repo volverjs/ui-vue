@@ -270,6 +270,40 @@ export async function focusAfterChoiceTest({ canvasElement }: PlayAttributes) {
 }
 
 /**
+ * In a dialog, a press on the list itself, as on its scrollbar, leaves the
+ * list open with the focus in the search. The browser gave the focus to the
+ * dialog, the nearest element around the list that takes it, and the
+ * combobox closed the list 50ms later. The headless browser of the tests
+ * hides the scrollbars, so the press is the one of user-event, which moves
+ * the focus the same way unless the `mousedown` is prevented.
+ */
+export async function scrollbarInDialogTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const dialog = await canvas.findByTestId('dialog') as HTMLDialogElement
+    await userEvent.click(canvas.getByTestId('button'))
+    // the list opened while the dialog moves in is placed on the dialog in motion
+    await waitFor(() =>
+        expect(canvas.getByTestId('entered')).toHaveTextContent('true'),
+    )
+    const element = within(dialog).getByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const list = element.querySelector('.vv-dropdown__list') as HTMLElement
+    const search = () =>
+        element.querySelector<HTMLInputElement>('input[type="search"]')
+
+    await userEvent.click(combobox)
+    await waitFor(() => expect(search()).toHaveFocus())
+    await waitFor(() => {
+        expect(list.clientHeight).toBeGreaterThan(0)
+        expect(list.scrollHeight).toBeGreaterThan(list.clientHeight)
+    })
+    await userEvent.pointer({ keys: '[MouseLeft]', target: list })
+    await sleep(200)
+    await expect(combobox).toHaveAttribute('aria-expanded', 'true')
+    await expect(search()).toHaveFocus()
+}
+
+/**
  * Typing in the search and `Tab` between the search and the options leave
  * the list open. `Shift+Tab` from the search back to the combobox takes the
  * focus out of the list, which closes, as on `Esc`, and stays closed with
