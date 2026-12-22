@@ -853,6 +853,17 @@ useEventListener(
     },
     { capture: true, passive: true },
 )
+/**
+ * A press on the list itself, as on its scrollbar, keeps the focus where it
+ * is. In a `VvDialog` the browser moved it to the dialog, and `VvCombobox`
+ * closed the list while the scrollbar was dragged. Items and the rest of the
+ * dropdown, the `mobile` backdrop included, behave as before.
+ */
+function onMousedownList(e: MouseEvent) {
+    if (e.target === e.currentTarget) {
+        e.preventDefault()
+    }
+}
 
 // the enter transition is the opening and the leave transition the closing:
 // an opening during a closing cancels the leave and runs the enter hooks
@@ -927,6 +938,7 @@ export default {
                 :role="role"
                 :aria-labelledby="hasAriaLabelledby"
                 class="vv-dropdown__list"
+                @mousedown="onMousedownList"
             >
                 <slot
                     name="items"

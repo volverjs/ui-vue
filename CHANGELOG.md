@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.0.35]
+
+### Fixed
+
+- A `VvCombobox` in a `VvDialog` stays open while the scrollbar of its list is dragged. A press on the scrollbar of the list of a `VvDropdown` moved the focus to the nearest element around the dropdown that takes it, the `<dialog>` of a modal among them, and out of the field: the combobox closed its list 50ms later, while the mouse wheel scrolled it with no trouble. A press on the list itself, on its scrollbar or between its items, now keeps the focus where it is, as in a native select, in every dropdown. A press on an item, or elsewhere in the dropdown, as on the backdrop of the `mobile` modifier, is left to the browser. The `ScrollbarInDialog` story of `Combobox` presses the list of a combobox in a dialog and finds it open with the focus in the search; it fails without the fix.
+
 ## [0.0.34] - 2026-12-15
 
 ### Changed

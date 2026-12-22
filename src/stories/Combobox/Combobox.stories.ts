@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
 import VvButton from '@/components/VvButton/VvButton.vue'
 import VvCombobox from '@/components/VvCombobox/VvCombobox.vue'
+import VvDialog from '@/components/VvDialog/VvDialog.vue'
 import VvInputText from '@/components/VvInputText/VvInputText.vue'
 import { argTypes, defaultArgs } from './Combobox.settings'
 import {
@@ -16,6 +17,7 @@ import {
     focusMovedWhileOpeningTest,
     focusOnHoverTouchTest,
     keyboardTest,
+    scrollbarInDialogTest,
     searchInTurkishLocaleTest,
     shiftTabOutTest,
 } from './Combobox.test'
@@ -362,6 +364,32 @@ export const FocusAfterChoice: Story = {
 export const AutoOpenFocusAfterChoice: Story = {
     ...AutoOpen,
     play: focusAfterChoiceTest,
+}
+
+/**
+ * In a dialog, a press on the list itself, as on its scrollbar, leaves the
+ * list open with the focus in the search, while the scrollbar is dragged.
+ */
+export const ScrollbarInDialog: Story = {
+    args: {
+        ...defaultArgs,
+        searchable: true,
+        options: Array.from({ length: 50 }, (_, index) => `Option ${index + 1}`),
+    },
+    render: args => ({
+        components: { VvCombobox, VvDialog },
+        setup() {
+            return { args, inputValue: ref(), open: ref(false), entered: ref(false) }
+        },
+        template: /* html */ `
+			<vv-dialog v-model="open" title="Dialog" data-testId="dialog" @after-enter="entered = true">
+				<vv-combobox v-bind="args" v-model="inputValue" data-testId="element" />
+			</vv-dialog>
+			<button class="vv-button" @click="open = true" data-testId="button">Open</button>
+			<div>Entered: <span data-testId="entered">{{ entered }}</span></div>
+		`,
+    }),
+    play: scrollbarInDialogTest,
 }
 
 /**
