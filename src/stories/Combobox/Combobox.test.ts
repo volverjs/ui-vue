@@ -274,8 +274,9 @@ export async function focusAfterChoiceTest({ canvasElement }: PlayAttributes) {
  * list open with the focus in the search. The browser gave the focus to the
  * dialog, the nearest element around the list that takes it, and the
  * combobox closed the list 50ms later. The headless browser of the tests
- * hides the scrollbars, so the press is the one of user-event, which moves
- * the focus the same way unless the `mousedown` is prevented.
+ * hides the scrollbars, so the press is the one of user-event: unless the
+ * `mousedown` is prevented it takes the focus out of the field too, to the
+ * body, since a `<dialog>` is not among the elements it focuses.
  */
 export async function scrollbarInDialogTest({ canvasElement }: PlayAttributes) {
     const canvas = within(canvasElement)
@@ -301,6 +302,7 @@ export async function scrollbarInDialogTest({ canvasElement }: PlayAttributes) {
     await sleep(200)
     await expect(combobox).toHaveAttribute('aria-expanded', 'true')
     await expect(search()).toHaveFocus()
+    await expect(element).toHaveNoViolations()
 }
 
 /**
