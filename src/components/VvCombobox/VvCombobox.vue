@@ -97,6 +97,47 @@ watch(focusedWithin, (newValue) => {
     }
 })
 
+/**
+ * Whether a press on `node` may give it the focus. A custom element may hold a
+ * field in a closed shadow root, which the path of the event does not show.
+ */
+function mayTakeFocus(node: EventTarget) {
+    return (
+        (node instanceof HTMLElement || node instanceof SVGElement)
+        && (node.tabIndex >= 0
+            || node.hasAttribute('tabindex')
+            || ('isContentEditable' in node && node.isContentEditable)
+            || node.localName.includes('-'))
+    )
+}
+/**
+ * A press in the dropdown on what takes no focus, as a text or a label in
+ * `dropdown::before` and `dropdown::after`, keeps the focus where it is: the
+ * browser moved it out of the field, to the body or to the dialog around it,
+ * and the list closed. A dropdown with a custom position, as with the `mobile`
+ * modifier, is the backdrop of its list: a press on it still closes the list.
+ * The position is read on the dropdown pressed, which may be one nested in a
+ * slot of this one.
+ */
+function onMousedownWrapper(e: MouseEvent) {
+    const path = e.composedPath()
+    const index = path.findIndex(
+        node =>
+            node instanceof Element && node.classList.contains('vv-dropdown'),
+    )
+    const isBackdrop
+        = index === 0
+            && getComputedStyle(path[0] as Element)
+                .getPropertyValue('--dropdown-custom-position')
+                .trim() === 'true'
+    if (index < 0 || isBackdrop) {
+        return
+    }
+    if (!path.slice(0, index).some(mayTakeFocus)) {
+        e.preventDefault()
+    }
+}
+
 // search
 const searchModel = defineModel('search', {
     type: String,
@@ -723,7 +764,7 @@ export default {
         <label v-if="label" :id="hasLabelId" :for="propsDefaults.searchable ? hasSearchId : undefined">
             {{ label }}
         </label>
-        <div ref="wrapperEl" class="vv-select__wrapper">
+        <div ref="wrapperEl" class="vv-select__wrapper" @mousedown="onMousedownWrapper">
             <VvDropdown
                 ref="dropdownEl" v-model="expanded" v-bind="dropdownProps" :role="DropdownRole.listbox"
                 @after-expand="onAfterExpand" @after-collapse="onAfterCollapse"

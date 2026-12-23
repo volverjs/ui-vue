@@ -1,5 +1,5 @@
 import type { PlayAttributes } from '@/test/types'
-import { userEvent, waitFor, within } from 'storybook/test'
+import { fireEvent, userEvent, waitFor, within } from 'storybook/test'
 import { defaultTest as selectDefaultTest } from '@/stories/Select/Select.test'
 import { expect } from '@/test/expect'
 import { tab } from '@/test/keyboard'
@@ -303,6 +303,82 @@ export async function scrollbarInDialogTest({ canvasElement }: PlayAttributes) {
     await expect(combobox).toHaveAttribute('aria-expanded', 'true')
     await expect(search()).toHaveFocus()
     await expect(element).toHaveNoViolations()
+}
+
+/**
+ * In a dialog, the list stays open while a text of `dropdown::before` is
+ * pressed, with the focus in the search, and while the label of a checkbox in
+ * `dropdown::after` is, which checks the checkbox. The press took the focus out
+ * of the field, and the list closed 50ms later.
+ */
+export async function pressInDropdownSlotsTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const dialog = await canvas.findByTestId('dialog') as HTMLDialogElement
+    await userEvent.click(canvas.getByTestId('button'))
+    await waitFor(() =>
+        expect(canvas.getByTestId('entered')).toHaveTextContent('true'),
+    )
+    const element = within(dialog).getByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const dropdown = element.querySelector('.vv-dropdown') as HTMLElement
+    const search = () =>
+        element.querySelector<HTMLInputElement>('input[type="search"]')
+    const press = async (target: HTMLElement) => {
+        await userEvent.pointer({ keys: '[MouseLeft>]', target })
+        await sleep(200)
+        await expect(combobox).toHaveAttribute('aria-expanded', 'true')
+        await userEvent.pointer({ keys: '[/MouseLeft]', target })
+    }
+
+    await userEvent.click(combobox)
+    await waitFor(() => expect(search()).toHaveFocus())
+    await press(within(element).getByTestId('text'))
+    await expect(search()).toHaveFocus()
+    // the room of the dropdown around its slots
+    await press(dropdown)
+    await expect(search()).toHaveFocus()
+    // left to the browser: a control drawn in SVG, a custom element, which may
+    // hold a field, and the backdrop of a dropdown nested in this one
+    const nodes = document.createElement('div')
+    nodes.innerHTML = `
+        <svg class="decorative"><a href="#"><circle r="4" /></a></svg>
+        <svg tabindex="0"></svg>
+        <custom-field></custom-field>
+        <div class="vv-dropdown" style="--dropdown-custom-position: true"></div>
+    `
+    dropdown.append(nodes)
+    const isLeftToBrowser = (selector: string) =>
+        fireEvent.mouseDown(nodes.querySelector(selector) as Element)
+    await expect(isLeftToBrowser('circle')).toBe(true)
+    await expect(isLeftToBrowser('svg[tabindex]')).toBe(true)
+    await expect(isLeftToBrowser('custom-field')).toBe(true)
+    await expect(isLeftToBrowser('.vv-dropdown')).toBe(true)
+    await expect(isLeftToBrowser('.decorative')).toBe(false)
+    nodes.remove()
+
+    const checkbox = within(dropdown).getByRole('checkbox')
+    await press(within(dropdown).getByText('Show the archived ones'))
+    await expect(checkbox).toBeChecked()
+    await expect(combobox).toHaveAttribute('aria-expanded', 'true')
+    await expect(element).toHaveNoViolations()
+}
+
+/** A press on the dropdown that covers the page, around its list, closes it. */
+export async function pressOnMobileBackdropTest({ canvasElement }: PlayAttributes) {
+    const element = await within(canvasElement).findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const dropdown = element.querySelector('.vv-dropdown') as HTMLElement
+
+    await userEvent.click(combobox)
+    // the button a dropdown that covers the page gets
+    await within(dropdown).findByRole('button', { name: 'Close' })
+    await sleep(200)
+    await expect(dropdown.offsetWidth).toBe(document.documentElement.clientWidth)
+    await expect(element).toHaveNoViolations()
+    await userEvent.pointer({ keys: '[MouseLeft]', target: dropdown })
+    await waitFor(() =>
+        expect(combobox).toHaveAttribute('aria-expanded', 'false'),
+    )
 }
 
 /**

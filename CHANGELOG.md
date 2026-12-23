@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.0.36]
+
+### Fixed
+
+- A `VvCombobox` stays open on a press on what takes no focus in its dropdown, as a text, or the label of a checkbox, in `dropdown::before` and `dropdown::after`, or the room around them. The press moved the focus out of the field, to the body or to the `<dialog>` around it, and the list closed 50ms later, in a page as in a `VvDialog`. The focus now stays where it is, as on a press on the list itself since 0.0.35, so what is typed next still goes to the search. A press on a control, or on a custom element, which may hold one, is left to the browser, and so is a press on the backdrop of the `mobile` modifier, which closes the list as before. A disabled button there still closes the list: the browsers send no `mousedown` from it. The `PressInDropdownSlots` story of `Combobox` presses a text, the room of the dropdown and the label of a checkbox in a dialog, and finds the list open; it fails without the fix. `PressOnMobileBackdrop` presses the backdrop on a phone and finds the list closed.
+
 ## [0.0.35] - 2026-12-22
 
 ### Fixed
