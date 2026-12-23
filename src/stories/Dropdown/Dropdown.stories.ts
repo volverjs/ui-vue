@@ -11,6 +11,7 @@ import { argTypes, defaultArgs } from './Dropdown.settings'
 import {
     actionClickTest,
     actionPressedTest,
+    ancestorInMotionTest,
     contentChangesWhileOpenTest,
     defaultTest,
     enterOnItemInShadowRootTest,
@@ -20,6 +21,7 @@ import {
     idClearedTest,
     keyboardNavigationTest,
     noResizeObserverLoopTest,
+    pressOnMobileBackdropTest,
     reopenAfterResizeTest,
     roomBelowTest,
     shadowRoots,
@@ -976,4 +978,65 @@ export const TabOutThroughForwardedSlotInClosedRoot: Story = {
             },
         )(),
     play: tabOutInShadowRootTest,
+}
+
+/**
+ * On a phone the dropdown covers the page, with the `mobile` modifier, and is
+ * the backdrop of its list: a press on it closes the dropdown.
+ */
+export const PressOnMobileBackdrop: Story = {
+    ...TabOut,
+    args: {
+        ...defaultArgs,
+        modifiers: 'mobile',
+    },
+    globals: { viewport: { value: 'mobile1' } },
+    play: pressOnMobileBackdropTest,
+}
+
+/** With `keepOpen` the press leaves it open, as a click outside does. */
+export const PressOnMobileBackdropKeepOpen: Story = {
+    ...PressOnMobileBackdrop,
+    args: {
+        ...PressOnMobileBackdrop.args,
+        keepOpen: true,
+    },
+}
+
+const panelInMotionTemplate = /* html */ `
+	<div style="padding: 100px">
+		<div data-testId="panel" style="overflow: clip; translate: 0 0.00001px; transition: translate 100ms">
+			${tabOutTemplate()}
+		</div>
+	</div>
+`
+
+/**
+ * A fixed dropdown opened while the panel around it still moves, as in a
+ * `VvDialog` that opens, is placed again once the panel stands still.
+ */
+export const AncestorInMotion: Story = {
+    args: {
+        ...defaultArgs,
+        strategy: 'fixed',
+    },
+    render: args => ({
+        components: { VvDropdown, VvDropdownAction, VvButton },
+        setup() {
+            return { args, expanded: ref(false), changes: ref<boolean[]>([]) }
+        },
+        template: panelInMotionTemplate,
+    }),
+    play: ancestorInMotionTest,
+}
+
+/** The same in a shadow root, which the end of a transition does not leave. */
+export const AncestorInMotionInShadowRoot: Story = {
+    ...AncestorInMotion,
+    render: args =>
+        renderInShadowRoot(panelInMotionTemplate, () => ({
+            args,
+            expanded: ref(false),
+            changes: ref<boolean[]>([]),
+        }))(),
 }

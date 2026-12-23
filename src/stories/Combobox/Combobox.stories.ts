@@ -21,6 +21,7 @@ import {
     pressInDropdownSlotsTest,
     pressOnMobileBackdropTest,
     scrollbarInDialogTest,
+    scrollKeptTest,
     searchInTurkishLocaleTest,
     shiftTabOutTest,
 } from './Combobox.test'
@@ -397,8 +398,8 @@ export const ScrollbarInDialog: Story = {
 
 /**
  * A press on a text in `dropdown::before` leaves the list open with the focus
- * in the search, and a click on the label of a checkbox in `dropdown::after`
- * leaves it open and checks the checkbox.
+ * in the search, as one on a disabled button in `dropdown::after` does, and a
+ * click on the label of a checkbox there leaves it open and checks the checkbox.
  */
 export const PressInDropdownSlots: Story = {
     args: {
@@ -406,7 +407,7 @@ export const PressInDropdownSlots: Story = {
         searchable: true,
     },
     render: args => ({
-        components: { VvCheckbox, VvCombobox, VvDialog },
+        components: { VvButton, VvCheckbox, VvCombobox, VvDialog },
         setup() {
             return {
                 args,
@@ -425,6 +426,7 @@ export const PressInDropdownSlots: Story = {
 					<template #dropdown::after>
 						<div class="p-sm bg-surface-1">
 							<vv-checkbox v-model="archived" name="archived" label="Show the archived ones" />
+							<vv-button label="Add" disabled />
 						</div>
 					</template>
 				</vv-combobox>
@@ -434,6 +436,22 @@ export const PressInDropdownSlots: Story = {
 		`,
     }),
     play: pressInDropdownSlotsTest,
+}
+
+/**
+ * A list scrolled down stays where it is after a choice and when the page
+ * scrolls, and goes back to its top for the results of a search.
+ */
+export const ScrollKept: Story = {
+    ...Default,
+    args: {
+        ...defaultArgs,
+        multiple: true,
+        searchable: true,
+        keepSearch: true,
+        options: Array.from({ length: 200 }, (_, index) => `Option ${index + 1}`),
+    },
+    play: scrollKeptTest,
 }
 
 /**

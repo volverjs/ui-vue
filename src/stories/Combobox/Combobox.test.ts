@@ -308,8 +308,8 @@ export async function scrollbarInDialogTest({ canvasElement }: PlayAttributes) {
 /**
  * In a dialog, the list stays open while a text of `dropdown::before` is
  * pressed, with the focus in the search, and while the label of a checkbox in
- * `dropdown::after` is, which checks the checkbox. The press took the focus out
- * of the field, and the list closed 50ms later.
+ * `dropdown::after` is, which checks the checkbox, or a disabled button there.
+ * The press took the focus out of the field, and the list closed 50ms later.
  */
 export async function pressInDropdownSlotsTest({ canvasElement }: PlayAttributes) {
     const canvas = within(canvasElement)
@@ -361,6 +361,108 @@ export async function pressInDropdownSlotsTest({ canvasElement }: PlayAttributes
     await expect(checkbox).toBeChecked()
     await expect(combobox).toHaveAttribute('aria-expanded', 'true')
     await expect(element).toHaveNoViolations()
+
+    // the browsers send a `pointerdown` from a disabled button, then move the
+    // focus with no `mousedown`, and Safari moves it on the `mousedown` of any
+    // button: user-event does neither, so the test moves the focus
+    const disabled = within(dropdown).getByRole('button', { name: 'Add' })
+    const pressDisabled = () => fireEvent.pointerDown(disabled)
+    const pressControl = () => fireEvent.mouseDown(checkbox)
+    for (const start of [pressDisabled, pressControl]) {
+        search()?.focus()
+        await start()
+        search()?.blur()
+        await sleep(200)
+        await expect(combobox).toHaveAttribute('aria-expanded', 'true')
+        await expect(search()).toHaveFocus()
+    }
+    // a focus that leaves the field after the press is let go: after a touch
+    // that turns into a scroll, a key, or the release of the mouse
+    for (const [start, end] of [
+        [pressDisabled, () => fireEvent.pointerCancel(disabled)],
+        [pressDisabled, () => userEvent.keyboard('{Shift}')],
+        [pressControl, () => fireEvent.mouseUp(checkbox)],
+    ]) {
+        await start()
+        await end()
+        search()?.blur()
+        await waitFor(() =>
+            expect(combobox).toHaveAttribute('aria-expanded', 'false'),
+        )
+        await userEvent.click(combobox)
+        await waitFor(() => expect(search()).toHaveFocus())
+        // at the end of the opening the list takes back a focus that left it
+        await waitFor(() =>
+            expect(dropdown.className).not.toContain('enter-active'),
+        )
+    }
+}
+
+/**
+ * A list scrolled down stays where it is after a choice, which changes the
+ * hint of the option, and when the page scrolls or the window changes size:
+ * each of them places the dropdown again, and took the list back to its top.
+ * The results of a search are read from the first one, wherever the focus is
+ * by the time they come.
+ */
+export async function scrollKeptTest({ canvasElement }: PlayAttributes) {
+    const element = await within(canvasElement).findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const list = element.querySelector('.vv-dropdown__list') as HTMLElement
+    const search = () =>
+        element.querySelector('input[type="search"]') as HTMLInputElement
+
+    await userEvent.click(combobox)
+    await waitFor(() => {
+        expect(search()).toHaveFocus()
+        expect(list.scrollHeight).toBeGreaterThan(list.clientHeight + 1000)
+    })
+    await expect(element).toHaveNoViolations()
+    list.scrollTop = 1000
+
+    const option = within(list).getByRole('option', { name: /^Option 30\b/ })
+    await userEvent.click(option)
+    await waitFor(() => expect(option).toHaveAttribute('aria-selected', 'true'))
+    await sleep(200)
+    await expect(list.scrollTop).toBe(1000)
+
+    globalThis.dispatchEvent(new Event('resize'))
+    await sleep(200)
+    await expect(list.scrollTop).toBe(1000)
+
+    await userEvent.type(search(), '1')
+    await waitFor(() =>
+        expect(within(list).queryByText('Option 2')).toBeNull(),
+    )
+    await sleep(200)
+    await expect(list.scrollHeight).toBeGreaterThan(list.clientHeight + 1000)
+    await expect(list.scrollTop).toBe(0)
+
+    // an item loaded later, in a list opened again with the text it had
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(list).not.toBeVisible())
+    await userEvent.click(combobox)
+    await waitFor(() => {
+        expect(search()).toHaveFocus()
+        expect(list.scrollHeight).toBeGreaterThan(list.clientHeight + 1000)
+    })
+    await expect(search()).toHaveValue('1')
+    await sleep(500)
+    list.scrollTop = 1000
+    const loaded = document.createElement('div')
+    list.append(loaded)
+    await sleep(200)
+    await expect(list.scrollTop).toBe(1000)
+    loaded.remove()
+
+    // the focus goes to an option in the same task, before the results come
+    const [first] = within(list).getAllByRole('option')
+    search().value = ''
+    search().dispatchEvent(new Event('input', { bubbles: true }))
+    first.focus({ preventScroll: true })
+    await within(list).findByText('Option 2')
+    await sleep(200)
+    await expect(list.scrollTop).toBe(0)
 }
 
 /** A press on the dropdown that covers the page, around its list, closes it. */

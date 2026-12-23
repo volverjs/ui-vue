@@ -98,6 +98,18 @@ watch(focusedWithin, (newValue) => {
 })
 
 /**
+ * The nodes a press goes through, from its target up to the nearest dropdown,
+ * the last one: none for a press outside a dropdown.
+ */
+function pathToDropdown(e: Event) {
+    const path = e.composedPath()
+    const index = path.findIndex(
+        node =>
+            node instanceof Element && node.classList.contains('vv-dropdown'),
+    )
+    return path.slice(0, index + 1)
+}
+/**
  * Whether a press on `node` may give it the focus. A custom element may hold a
  * field in a closed shadow root, which the path of the event does not show.
  */
@@ -120,23 +132,56 @@ function mayTakeFocus(node: EventTarget) {
  * slot of this one.
  */
 function onMousedownWrapper(e: MouseEvent) {
-    const path = e.composedPath()
-    const index = path.findIndex(
-        node =>
-            node instanceof Element && node.classList.contains('vv-dropdown'),
-    )
+    const path = pathToDropdown(e)
     const isBackdrop
-        = index === 0
+        = path.length === 1
             && getComputedStyle(path[0] as Element)
                 .getPropertyValue('--dropdown-custom-position')
                 .trim() === 'true'
-    if (index < 0 || isBackdrop) {
+    if (!path.length || isBackdrop) {
         return
     }
-    if (!path.slice(0, index).some(mayTakeFocus)) {
+    if (!path.slice(0, -1).some(mayTakeFocus)) {
         e.preventDefault()
     }
 }
+/**
+ * True while a press on a control in the dropdown may take the focus out of the
+ * field: it goes back where it was as it leaves. Two presses do so. From a
+ * disabled control the browsers send no `mousedown` to prevent, and move the
+ * focus all the same, on a touch once the finger is lifted. Safari gives no
+ * focus to a button or a link pressed with the mouse, and moves it to what is
+ * around the field. The release of the mouse, any other press, a key, or a
+ * touch that turns into a scroll ends the wait, so a focus that leaves for
+ * another reason, as the click of that button, is let go.
+ */
+let isControlPressed = false
+useEventListener(
+    ['pointerdown', 'pointercancel', 'mousedown', 'mouseup', 'keydown'],
+    (e: Event) => {
+        const isInside
+            = expanded.value
+                && e.composedPath().includes(wrapperEl.value as EventTarget)
+        const path = isInside ? pathToDropdown(e).slice(0, -1) : []
+        isControlPressed
+            = e.type === 'pointerdown'
+                ? path.some(
+                        node => node instanceof Element && node.matches(':disabled'),
+                    )
+                : e.type === 'mousedown' && path.some(mayTakeFocus)
+    },
+    { capture: true, passive: true },
+)
+useEventListener(wrapperEl, 'focusout', (e: FocusEvent) => {
+    if (!isControlPressed) {
+        return
+    }
+    isControlPressed = false
+    const to = e.relatedTarget
+    if (!(to instanceof Node && wrapperEl.value?.contains(to))) {
+        (e.target as HTMLElement).focus({ preventScroll: true })
+    }
+})
 
 // search
 const searchModel = defineModel('search', {
