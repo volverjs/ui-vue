@@ -397,8 +397,8 @@ export const ScrollbarInDialog: Story = {
 
 /**
  * A press on a text in `dropdown::before` leaves the list open with the focus
- * in the search, and a click on the label of a checkbox in `dropdown::after`
- * leaves it open and checks the checkbox.
+ * in the search, as one on a disabled button in `dropdown::after` does, and a
+ * click on the label of a checkbox there leaves it open and checks the checkbox.
  */
 export const PressInDropdownSlots: Story = {
     args: {
@@ -406,7 +406,7 @@ export const PressInDropdownSlots: Story = {
         searchable: true,
     },
     render: args => ({
-        components: { VvCheckbox, VvCombobox, VvDialog },
+        components: { VvButton, VvCheckbox, VvCombobox, VvDialog },
         setup() {
             return {
                 args,
@@ -425,6 +425,7 @@ export const PressInDropdownSlots: Story = {
 					<template #dropdown::after>
 						<div class="p-sm bg-surface-1">
 							<vv-checkbox v-model="archived" name="archived" label="Show the archived ones" />
+							<vv-button label="Add" disabled />
 						</div>
 					</template>
 				</vv-combobox>
