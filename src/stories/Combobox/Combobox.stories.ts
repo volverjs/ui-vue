@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
 import VvButton from '@/components/VvButton/VvButton.vue'
+import VvCheckbox from '@/components/VvCheckbox/VvCheckbox.vue'
 import VvCombobox from '@/components/VvCombobox/VvCombobox.vue'
 import VvDialog from '@/components/VvDialog/VvDialog.vue'
 import VvInputText from '@/components/VvInputText/VvInputText.vue'
@@ -17,6 +18,8 @@ import {
     focusMovedWhileOpeningTest,
     focusOnHoverTouchTest,
     keyboardTest,
+    pressInDropdownSlotsTest,
+    pressOnMobileBackdropTest,
     scrollbarInDialogTest,
     searchInTurkishLocaleTest,
     shiftTabOutTest,
@@ -390,6 +393,57 @@ export const ScrollbarInDialog: Story = {
 		`,
     }),
     play: scrollbarInDialogTest,
+}
+
+/**
+ * A press on a text in `dropdown::before` leaves the list open with the focus
+ * in the search, and a click on the label of a checkbox in `dropdown::after`
+ * leaves it open and checks the checkbox.
+ */
+export const PressInDropdownSlots: Story = {
+    args: {
+        ...defaultArgs,
+        searchable: true,
+    },
+    render: args => ({
+        components: { VvCheckbox, VvCombobox, VvDialog },
+        setup() {
+            return {
+                args,
+                archived: ref(false),
+                entered: ref(false),
+                inputValue: ref(),
+                open: ref(false),
+            }
+        },
+        template: /* html */ `
+			<vv-dialog v-model="open" title="Dialog" data-testId="dialog" @after-enter="entered = true">
+				<vv-combobox v-bind="args" v-model="inputValue" data-testId="element">
+					<template #dropdown::before>
+						<p class="p-sm bg-surface-1" data-testId="text">Choose one of the options</p>
+					</template>
+					<template #dropdown::after>
+						<div class="p-sm bg-surface-1">
+							<vv-checkbox v-model="archived" name="archived" label="Show the archived ones" />
+						</div>
+					</template>
+				</vv-combobox>
+			</vv-dialog>
+			<button class="vv-button" @click="open = true" data-testId="button">Open</button>
+			<div>Entered: <span data-testId="entered">{{ entered }}</span></div>
+		`,
+    }),
+    play: pressInDropdownSlotsTest,
+}
+
+/**
+ * On a phone the dropdown covers the page, with the `mobile` modifier, and is
+ * the backdrop of its list: a press on it closes the list.
+ */
+export const PressOnMobileBackdrop: Story = {
+    ...Default,
+    globals: { viewport: { value: 'mobile1' } },
+    play: pressOnMobileBackdropTest,
 }
 
 /**
