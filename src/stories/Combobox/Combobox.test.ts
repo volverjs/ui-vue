@@ -308,8 +308,8 @@ export async function scrollbarInDialogTest({ canvasElement }: PlayAttributes) {
 /**
  * In a dialog, the list stays open while a text of `dropdown::before` is
  * pressed, with the focus in the search, and while the label of a checkbox in
- * `dropdown::after` is, which checks the checkbox. The press took the focus out
- * of the field, and the list closed 50ms later.
+ * `dropdown::after` is, which checks the checkbox, or a disabled button there.
+ * The press took the focus out of the field, and the list closed 50ms later.
  */
 export async function pressInDropdownSlotsTest({ canvasElement }: PlayAttributes) {
     const canvas = within(canvasElement)
@@ -361,6 +361,23 @@ export async function pressInDropdownSlotsTest({ canvasElement }: PlayAttributes
     await expect(checkbox).toBeChecked()
     await expect(combobox).toHaveAttribute('aria-expanded', 'true')
     await expect(element).toHaveNoViolations()
+
+    // the browsers send a `pointerdown` from a disabled button, then move the
+    // focus with no `mousedown`: user-event does not, so the test moves it
+    const disabled = within(dropdown).getByRole('button', { name: 'Add' })
+    search()?.focus()
+    await fireEvent.pointerDown(disabled)
+    search()?.blur()
+    await sleep(200)
+    await expect(combobox).toHaveAttribute('aria-expanded', 'true')
+    await expect(search()).toHaveFocus()
+    // after a key, a focus that leaves the field is let go
+    await fireEvent.pointerDown(disabled)
+    await userEvent.keyboard('{Shift}')
+    search()?.blur()
+    await waitFor(() =>
+        expect(combobox).toHaveAttribute('aria-expanded', 'false'),
+    )
 }
 
 /** A press on the dropdown that covers the page, around its list, closes it. */

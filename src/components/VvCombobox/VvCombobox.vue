@@ -98,6 +98,18 @@ watch(focusedWithin, (newValue) => {
 })
 
 /**
+ * The nodes a press goes through, from its target up to the nearest dropdown,
+ * the last one: none for a press outside a dropdown.
+ */
+function pathToDropdown(e: Event) {
+    const path = e.composedPath()
+    const index = path.findIndex(
+        node =>
+            node instanceof Element && node.classList.contains('vv-dropdown'),
+    )
+    return path.slice(0, index + 1)
+}
+/**
  * Whether a press on `node` may give it the focus. A custom element may hold a
  * field in a closed shadow root, which the path of the event does not show.
  */
@@ -120,23 +132,51 @@ function mayTakeFocus(node: EventTarget) {
  * slot of this one.
  */
 function onMousedownWrapper(e: MouseEvent) {
-    const path = e.composedPath()
-    const index = path.findIndex(
-        node =>
-            node instanceof Element && node.classList.contains('vv-dropdown'),
-    )
+    const path = pathToDropdown(e)
     const isBackdrop
-        = index === 0
+        = path.length === 1
             && getComputedStyle(path[0] as Element)
                 .getPropertyValue('--dropdown-custom-position')
                 .trim() === 'true'
-    if (index < 0 || isBackdrop) {
+    if (!path.length || isBackdrop) {
         return
     }
-    if (!path.slice(0, index).some(mayTakeFocus)) {
+    if (!path.slice(0, -1).some(mayTakeFocus)) {
         e.preventDefault()
     }
 }
+/**
+ * True from a press on a disabled control in the dropdown until the focus
+ * leaves the field. The browsers send no `mousedown` from that control, so
+ * there is nothing to prevent, and move the focus all the same, on a touch once
+ * the finger is lifted: the focus goes back where it was as it leaves. Any
+ * other press, or a key, ends the wait, so a focus that leaves for another
+ * reason is let go.
+ */
+let isDisabledPressed = false
+useEventListener(
+    ['pointerdown', 'mousedown', 'keydown'],
+    (e: Event) => {
+        isDisabledPressed
+            = e.type === 'pointerdown'
+                && expanded.value
+                && e.composedPath().includes(wrapperEl.value as EventTarget)
+                && pathToDropdown(e).some(
+                    node => node instanceof Element && node.matches(':disabled'),
+                )
+    },
+    { capture: true, passive: true },
+)
+useEventListener(wrapperEl, 'focusout', (e: FocusEvent) => {
+    if (!isDisabledPressed) {
+        return
+    }
+    isDisabledPressed = false
+    const to = e.relatedTarget
+    if (!(to instanceof Node && wrapperEl.value?.contains(to))) {
+        (e.target as HTMLElement).focus({ preventScroll: true })
+    }
+})
 
 // search
 const searchModel = defineModel('search', {
