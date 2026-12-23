@@ -146,32 +146,37 @@ function onMousedownWrapper(e: MouseEvent) {
     }
 }
 /**
- * True from a press on a disabled control in the dropdown until the focus
- * leaves the field. The browsers send no `mousedown` from that control, so
- * there is nothing to prevent, and move the focus all the same, on a touch once
- * the finger is lifted: the focus goes back where it was as it leaves. Any
- * other press, a key, or a touch that turns into a scroll ends the wait, so a
- * focus that leaves for another reason is let go.
+ * True while a press on a control in the dropdown may take the focus out of the
+ * field: it goes back where it was as it leaves. Two presses do so. From a
+ * disabled control the browsers send no `mousedown` to prevent, and move the
+ * focus all the same, on a touch once the finger is lifted. Safari gives no
+ * focus to a button or a link pressed with the mouse, and moves it to what is
+ * around the field. The release of the mouse, any other press, a key, or a
+ * touch that turns into a scroll ends the wait, so a focus that leaves for
+ * another reason, as the click of that button, is let go.
  */
-let isDisabledPressed = false
+let isControlPressed = false
 useEventListener(
-    ['pointerdown', 'pointercancel', 'mousedown', 'keydown'],
+    ['pointerdown', 'pointercancel', 'mousedown', 'mouseup', 'keydown'],
     (e: Event) => {
-        isDisabledPressed
-            = e.type === 'pointerdown'
-                && expanded.value
+        const isInside
+            = expanded.value
                 && e.composedPath().includes(wrapperEl.value as EventTarget)
-                && pathToDropdown(e).some(
-                    node => node instanceof Element && node.matches(':disabled'),
-                )
+        const path = isInside ? pathToDropdown(e).slice(0, -1) : []
+        isControlPressed
+            = e.type === 'pointerdown'
+                ? path.some(
+                        node => node instanceof Element && node.matches(':disabled'),
+                    )
+                : e.type === 'mousedown' && path.some(mayTakeFocus)
     },
     { capture: true, passive: true },
 )
 useEventListener(wrapperEl, 'focusout', (e: FocusEvent) => {
-    if (!isDisabledPressed) {
+    if (!isControlPressed) {
         return
     }
-    isDisabledPressed = false
+    isControlPressed = false
     const to = e.relatedTarget
     if (!(to instanceof Node && wrapperEl.value?.contains(to))) {
         (e.target as HTMLElement).focus({ preventScroll: true })

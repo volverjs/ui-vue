@@ -363,32 +363,39 @@ export async function pressInDropdownSlotsTest({ canvasElement }: PlayAttributes
     await expect(element).toHaveNoViolations()
 
     // the browsers send a `pointerdown` from a disabled button, then move the
-    // focus with no `mousedown`: user-event does not, so the test moves it
+    // focus with no `mousedown`, and Safari moves it on the `mousedown` of any
+    // button: user-event does neither, so the test moves the focus
     const disabled = within(dropdown).getByRole('button', { name: 'Add' })
-    search()?.focus()
-    await fireEvent.pointerDown(disabled)
-    search()?.blur()
-    await sleep(200)
-    await expect(combobox).toHaveAttribute('aria-expanded', 'true')
-    await expect(search()).toHaveFocus()
-    // after a touch that turns into a scroll, or a key, a focus that leaves the
-    // field is let go
-    await fireEvent.pointerDown(disabled)
-    await fireEvent.pointerCancel(disabled)
-    search()?.blur()
-    await waitFor(() =>
-        expect(combobox).toHaveAttribute('aria-expanded', 'false'),
-    )
-    await userEvent.click(combobox)
-    await waitFor(() => expect(search()).toHaveFocus())
-    // once it is open, the list takes back a focus that left it meanwhile
-    await sleep()
-    await fireEvent.pointerDown(disabled)
-    await userEvent.keyboard('{Shift}')
-    search()?.blur()
-    await waitFor(() =>
-        expect(combobox).toHaveAttribute('aria-expanded', 'false'),
-    )
+    const pressDisabled = () => fireEvent.pointerDown(disabled)
+    const pressControl = () => fireEvent.mouseDown(checkbox)
+    for (const start of [pressDisabled, pressControl]) {
+        search()?.focus()
+        await start()
+        search()?.blur()
+        await sleep(200)
+        await expect(combobox).toHaveAttribute('aria-expanded', 'true')
+        await expect(search()).toHaveFocus()
+    }
+    // a focus that leaves the field after the press is let go: after a touch
+    // that turns into a scroll, a key, or the release of the mouse
+    for (const [start, end] of [
+        [pressDisabled, () => fireEvent.pointerCancel(disabled)],
+        [pressDisabled, () => userEvent.keyboard('{Shift}')],
+        [pressControl, () => fireEvent.mouseUp(checkbox)],
+    ]) {
+        await start()
+        await end()
+        search()?.blur()
+        await waitFor(() =>
+            expect(combobox).toHaveAttribute('aria-expanded', 'false'),
+        )
+        await userEvent.click(combobox)
+        await waitFor(() => expect(search()).toHaveFocus())
+        // at the end of the opening the list takes back a focus that left it
+        await waitFor(() =>
+            expect(dropdown.className).not.toContain('enter-active'),
+        )
+    }
 }
 
 /** A press on the dropdown that covers the page, around its list, closes it. */
