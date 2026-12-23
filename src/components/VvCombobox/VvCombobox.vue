@@ -150,12 +150,12 @@ function onMousedownWrapper(e: MouseEvent) {
  * leaves the field. The browsers send no `mousedown` from that control, so
  * there is nothing to prevent, and move the focus all the same, on a touch once
  * the finger is lifted: the focus goes back where it was as it leaves. Any
- * other press, or a key, ends the wait, so a focus that leaves for another
- * reason is let go.
+ * other press, a key, or a touch that turns into a scroll ends the wait, so a
+ * focus that leaves for another reason is let go.
  */
 let isDisabledPressed = false
 useEventListener(
-    ['pointerdown', 'mousedown', 'keydown'],
+    ['pointerdown', 'pointercancel', 'mousedown', 'keydown'],
     (e: Event) => {
         isDisabledPressed
             = e.type === 'pointerdown'

@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
-- A `VvCombobox` stays open on a press on a disabled button in `dropdown::before` and `dropdown::after`, or on any other disabled control there. 0.0.36 kept the focus in the field by preventing the `mousedown`, which the browsers do not send from a disabled control, while they still move the focus out of the field: the list closed 50ms later. They do send a `pointerdown`, before the focus moves, with a mouse as on a touch, so the combobox gives the focus back to the element that loses it. Any other press, or a key, ends the wait: a press outside, `Tab` and `Esc` close the list as before. The `PressInDropdownSlots` story of `Combobox` has a disabled button too, and finds the list open and the focus in the search; it fails without the fix.
+- A `VvCombobox` stays open on a press on a disabled button in `dropdown::before` and `dropdown::after`, or on any other disabled control there. 0.0.36 kept the focus in the field by preventing the `mousedown`, which the browsers do not send from a disabled control, while they still move the focus out of the field: the list closed 50ms later. They do send a `pointerdown`, before the focus moves, with a mouse as on a touch, so the combobox gives the focus back to the element that loses it. Any other press, a key, or a touch that turns into a scroll ends the wait: a press outside, `Tab` and `Esc` close the list as before. The `PressInDropdownSlots` story of `Combobox` has a disabled button too, and finds the list open and the focus in the search; it fails without the fix.
 
 ## [0.0.36] - 2026-12-23
 

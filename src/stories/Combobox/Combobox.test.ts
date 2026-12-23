@@ -371,7 +371,18 @@ export async function pressInDropdownSlotsTest({ canvasElement }: PlayAttributes
     await sleep(200)
     await expect(combobox).toHaveAttribute('aria-expanded', 'true')
     await expect(search()).toHaveFocus()
-    // after a key, a focus that leaves the field is let go
+    // after a touch that turns into a scroll, or a key, a focus that leaves the
+    // field is let go
+    await fireEvent.pointerDown(disabled)
+    await fireEvent.pointerCancel(disabled)
+    search()?.blur()
+    await waitFor(() =>
+        expect(combobox).toHaveAttribute('aria-expanded', 'false'),
+    )
+    await userEvent.click(combobox)
+    await waitFor(() => expect(search()).toHaveFocus())
+    // once it is open, the list takes back a focus that left it meanwhile
+    await sleep()
     await fireEvent.pointerDown(disabled)
     await userEvent.keyboard('{Shift}')
     search()?.blur()
