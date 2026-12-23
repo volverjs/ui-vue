@@ -1,5 +1,5 @@
 import type { PlayAttributes } from '@/test/types'
-import { userEvent, waitFor, within } from 'storybook/test'
+import { fireEvent, userEvent, waitFor, within } from 'storybook/test'
 import { expect } from '@/test/expect'
 import { hasBrowserKeys, press, tab } from '@/test/keyboard'
 import { sleep } from '@/test/sleep'
@@ -887,4 +887,79 @@ export async function nestedTabOutTest({ canvasElement }: PlayAttributes) {
     await waitFor(() => expect(action('Publish')).not.toBeVisible())
     await waitFor(() => expect(action('Update')).not.toBeVisible())
     await expect(document.activeElement).toBe(next)
+}
+
+/**
+ * A press on the backdrop closes the dropdown, unless it has `keepOpen`. One
+ * on the list does not, nor one that starts on an item and ends on the
+ * backdrop, as a selection of text does: the browser sends the click to the
+ * dropdown, the nearest element around both.
+ */
+export async function pressOnMobileBackdropTest({ canvasElement, args }: PlayAttributes) {
+    await within(canvasElement).findByTestId('trigger')
+    const { trigger, items } = tabOutElements(canvasElement)
+    const dropdown = canvasElement.querySelector('.vv-dropdown') as HTMLElement
+
+    await userEvent.click(trigger)
+    await waitFor(() => expect(items()[0]).toBeVisible())
+    await expect(dropdown.offsetWidth).toBe(document.documentElement.clientWidth)
+    await expect(dropdown).toHaveNoViolations()
+
+    await userEvent.click(getList(dropdown))
+    await fireEvent.pointerDown(items()[0])
+    await fireEvent.click(dropdown)
+    await sleep(500)
+    await expect(items()[0]).toBeVisible()
+
+    await userEvent.click(dropdown)
+    if (args.keepOpen) {
+        await sleep(500)
+        await expect(items()[0]).toBeVisible()
+        return
+    }
+    await waitFor(() => expect(items()[0]).not.toBeVisible())
+}
+
+/**
+ * A panel with a `translate` holds a fixed dropdown inside it. Its transition
+ * ends with the trigger where it was, and the dropdown stayed where the panel
+ * had held it, away from the trigger.
+ */
+export async function ancestorInMotionTest({ canvasElement }: PlayAttributes) {
+    const host = within(canvasElement).queryByTestId('host')
+    const { trigger, panel, dropdown } = await waitFor(() => {
+        const root = (host && shadowRoots.get(host)) ?? canvasElement
+        const find = (selector: string) => {
+            const found = root.querySelector<HTMLElement>(selector)
+            expect(found).toBeTruthy()
+            return found as HTMLElement
+        }
+        return {
+            trigger: find('[data-testid="trigger"]'),
+            panel: find('[data-testid="panel"]'),
+            dropdown: find('.vv-dropdown'),
+        }
+    })
+    const centerOf = (element: Element) => {
+        const { left, width } = element.getBoundingClientRect()
+        return left + width / 2
+    }
+    const expectPlaced = async () => {
+        await expectBelow(dropdown, trigger)
+        await expect(centerOf(dropdown)).toBeCloseTo(centerOf(trigger), 0)
+    }
+
+    await userEvent.click(trigger)
+    await waitFor(expectPlaced)
+    await expect(host ?? dropdown).toHaveNoViolations()
+
+    const stopped = new Promise(resolve =>
+        panel.addEventListener('transitionend', resolve, { once: true }),
+    )
+    panel.style.translate = 'none'
+    await stopped
+    await waitFor(async () => {
+        await expectPlaced()
+        await expectNotSquashed(dropdown)
+    })
 }

@@ -279,7 +279,9 @@ to the element focused before it opened when the reference is only a position. I
 `Esc` closes the inner one alone. `Tab` past the last item, or `Shift+Tab` from the first one, takes
 the focus out of the dropdown, which closes and leaves the focus where the browser took it, the
 trigger included; from an inner dropdown to an item of the outer one it closes the inner one alone.
-On `VvDropdown`, `keepOpen` keeps it open there too, as on a click outside. The list of
+On `VvDropdown`, `keepOpen` keeps it open there too, as on a click outside. With the `dialog`
+modifier, and with `mobile` below the `xs` breakpoint, the dropdown covers the page as the backdrop
+of its list, and a click on that backdrop is a click outside. The list of
 `VvCombobox` and the suggestions of `VvInputText` and `VvTextarea` close the same way whatever
 their own props, and `Shift+Tab` back to the field leaves them closed, as `Esc` does. A field of
 your own that opens its dropdown on focus should stay closed while the exposed `restoringFocus` is

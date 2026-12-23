@@ -112,7 +112,10 @@ function isEmpty(rect: { width: number, height: number }) {
 
 // "size" caps the dropdown to the room left, and a capped dropdown always fits
 // where it is: once per pass, clear a cap the content fills, so that "flip"
-// measures the height of the items, after a reopening or a change of content
+// measures the height of the items, after a reopening or a change of content. A
+// list with no cap has nothing to scroll and goes back to its top: "size" gives
+// it back the scroll kept here, once
+let keptScroll: ScrollToOptions | undefined
 const uncap: Middleware = {
     name: 'uncap',
     fn({ elements, rects, middlewareData }) {
@@ -122,6 +125,11 @@ const uncap: Middleware = {
                 || rects.floating.width >= Number.parseFloat(style.maxWidth) - 1
         if (middlewareData.uncap || !filled || isEmpty(rects.floating)) {
             return {}
+        }
+        keptScroll = {
+            top: listEl.value?.scrollTop,
+            left: listEl.value?.scrollLeft,
+            behavior: 'instant',
         }
         style.maxHeight = ''
         style.maxWidth = ''
@@ -225,6 +233,8 @@ const middleware = computed<Middleware[]>(() => {
             availableWidth: number
             availableHeight: number
         }) => {
+            const scroll = keptScroll
+            keptScroll = undefined
             if (isEmpty(rects.floating) || hasCustomPosition.value) {
                 return
             }
@@ -234,6 +244,9 @@ const middleware = computed<Middleware[]>(() => {
                 ? ''
                 : `${Math.max(0, availableWidth)}px`
             style.maxHeight = `${Math.max(0, availableHeight)}px`
+            if (scroll) {
+                listEl.value?.scrollTo(scroll)
+            }
         }
         toReturn.push(
             resolveMiddleware(
@@ -365,6 +378,45 @@ useMutationObserver(
     },
     { childList: true, subtree: true, characterData: true },
 )
+// what is typed in a field around the list, a search in the dropdown or the
+// field that opens it, filters the items: the results are read from the first
+useEventListener(
+    () => (expanded.value ? floatingEl.value?.getRootNode() : undefined),
+    'input',
+    (e: Event) => {
+        const field = e.target
+        const reference = referenceEl.value?.$el ?? referenceEl.value
+        if (
+            field instanceof Node
+            && !listEl.value?.contains(field)
+            && [floatingEl.value, reference].some(
+                element => element instanceof Node && element.contains(field),
+            )
+        ) {
+            listEl.value?.scrollTo({ top: 0, behavior: 'instant' })
+        }
+    },
+    { capture: true, passive: true },
+)
+// an ancestor in motion, as the panel of a `VvDialog` that opens, holds a fixed
+// dropdown until its transition is over. Placed just before the end, the
+// dropdown stayed capped to that ancestor and out of place: the trigger is
+// where it was by then, and nothing else tells to place it again. These events
+// do not leave a shadow root, so they are read in the root of the dropdown
+useEventListener(
+    () => (expanded.value ? floatingEl.value?.getRootNode() : undefined),
+    ['transitionend', 'transitioncancel', 'animationend', 'animationcancel'],
+    (e: Event) => {
+        if (
+            e.target instanceof Node
+            && e.target !== floatingEl.value
+            && e.target.contains(floatingEl.value)
+        ) {
+            update()
+        }
+    },
+    { capture: true, passive: true },
+)
 // promote the dropdown after the DOM is updated and before the browser paints,
 // so it is never shown in place first. A post effect also covers a dropdown
 // expanded on mount, and one whose "topLayer" is turned on while it is open. It
@@ -395,6 +447,36 @@ onClickOutside(
         }
     },
     { ignore: [referenceEl] },
+)
+/**
+ * With the `dialog` modifier, and with `mobile` on a phone, the dropdown covers
+ * the page as the backdrop of its list: a click on it is a click outside. The
+ * press has to start there too, or a text selected from the list to the
+ * backdrop would close it.
+ */
+let isBackdropPressed = false
+useEventListener(
+    floatingEl,
+    'pointerdown',
+    (e: PointerEvent) => {
+        isBackdropPressed
+            = hasCustomPosition.value && e.target === floatingEl.value
+    },
+    { capture: true, passive: true },
+)
+useEventListener(
+    floatingEl,
+    'click',
+    (e: MouseEvent) => {
+        if (
+            isBackdropPressed
+            && e.target === floatingEl.value
+            && !props.keepOpen
+        ) {
+            hide()
+        }
+    },
+    { passive: true },
 )
 
 // aria
