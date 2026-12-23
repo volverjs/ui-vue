@@ -448,6 +448,7 @@ export const ScrollKept: Story = {
         ...defaultArgs,
         multiple: true,
         searchable: true,
+        keepSearch: true,
         options: Array.from({ length: 200 }, (_, index) => `Option ${index + 1}`),
     },
     play: scrollKeptTest,

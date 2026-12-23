@@ -368,30 +368,35 @@ watch(
     { flush: 'post', immediate: true },
 )
 // the items change the room the dropdown needs, which a capped dropdown does
-// not show by its own size, so the ResizeObserver does not see it. After a text
-// typed in a field out of the list, as a search, they are its results, and are
-// read from the first one
-let typedText = ''
+// not show by its own size, so the ResizeObserver does not see it
 useMutationObserver(
     listEl,
     () => {
-        if (!expanded.value) {
-            return
+        if (expanded.value) {
+            update()
         }
-        const field = activeElementOf(floatingEl.value)
-        if (
-            (field instanceof HTMLInputElement
-                || field instanceof HTMLTextAreaElement)
-            && !listEl.value.contains(field)
-            && field.value !== typedText
-        ) {
-            typedText = field.value
-            keptScroll = undefined
-            listEl.value.scrollTop = 0
-        }
-        update()
     },
     { childList: true, subtree: true, characterData: true },
+)
+// what is typed in a field around the list, a search in the dropdown or the
+// field that opens it, filters the items: the results are read from the first
+useEventListener(
+    () => (expanded.value ? floatingEl.value?.getRootNode() : undefined),
+    'input',
+    (e: Event) => {
+        const field = e.target
+        const reference = referenceEl.value?.$el ?? referenceEl.value
+        if (
+            field instanceof Node
+            && !listEl.value?.contains(field)
+            && [floatingEl.value, reference].some(
+                element => element instanceof Node && element.contains(field),
+            )
+        ) {
+            listEl.value?.scrollTo({ top: 0, behavior: 'instant' })
+        }
+    },
+    { capture: true, passive: true },
 )
 // an ancestor in motion, as the panel of a `VvDialog` that opens, holds a fixed
 // dropdown until its transition is over. Placed just before the end, the
@@ -450,14 +455,29 @@ onClickOutside(
  * backdrop would close it.
  */
 let isBackdropPressed = false
-function onPointerdownFloating(e: PointerEvent) {
-    isBackdropPressed = hasCustomPosition.value && e.target === e.currentTarget
-}
-function onClickFloating(e: MouseEvent) {
-    if (isBackdropPressed && e.target === e.currentTarget && !props.keepOpen) {
-        hide()
-    }
-}
+useEventListener(
+    floatingEl,
+    'pointerdown',
+    (e: PointerEvent) => {
+        isBackdropPressed
+            = hasCustomPosition.value && e.target === floatingEl.value
+    },
+    { capture: true, passive: true },
+)
+useEventListener(
+    floatingEl,
+    'click',
+    (e: MouseEvent) => {
+        if (
+            isBackdropPressed
+            && e.target === floatingEl.value
+            && !props.keepOpen
+        ) {
+            hide()
+        }
+    },
+    { passive: true },
+)
 
 // aria
 const hasAriaLabelledby = computed(() => {
@@ -669,7 +689,6 @@ function focusPrev() {
 }
 
 watch(expanded, (newValue) => {
-    typedText = ''
     if (newValue) {
         const active = activeElementOf(floatingEl.value) ?? document.activeElement
         focusBeforeOpen
@@ -985,8 +1004,6 @@ export default {
             :popover="hasPopover"
             :style="dropdownPlacement"
             :class="bemCssClasses"
-            @pointerdown.capture.passive="onPointerdownFloating"
-            @click.passive="onClickFloating"
         >
             <div
                 v-if="props.arrow"
