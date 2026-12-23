@@ -54,3 +54,17 @@ export async function tab(shift = false, to?: HTMLElement) {
     to.focus()
     from?.dispatchEvent(new KeyboardEvent('keyup', init))
 }
+
+/**
+ * Asks the browser to close what is on top, as Back does on Android: the real
+ * `Esc`, with a `keydown` no listener of the page hears, so that only a
+ * `CloseWatcher` or a `<dialog>` can close. It needs `hasBrowserKeys`.
+ */
+export async function requestClose() {
+    globalThis.addEventListener(
+        'keydown',
+        event => event.stopImmediatePropagation(),
+        { capture: true, once: true },
+    )
+    await press('{Escape}')
+}

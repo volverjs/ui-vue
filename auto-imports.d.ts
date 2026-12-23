@@ -164,6 +164,7 @@ declare global {
   const useClipboard: typeof import('@vueuse/core').useClipboard
   const useClipboardItems: typeof import('@vueuse/core').useClipboardItems
   const useCloned: typeof import('@vueuse/core').useCloned
+  const useCloseRequest: typeof import('./src/composables/useCloseRequest').useCloseRequest
   const useColorMode: typeof import('@vueuse/core').useColorMode
   const useComponentFocus: typeof import('./src/composables/useComponentFocus').useComponentFocus
   const useComponentIcon: typeof import('./src/composables/useComponentIcon').useComponentIcon

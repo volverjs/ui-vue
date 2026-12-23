@@ -593,6 +593,20 @@ function focusReference() {
     holdRestoringFocus()
     target.focus({ preventScroll: true })
 }
+/** Closes the dropdown: a focus inside it goes back to the reference. */
+function hideAndRestoreFocus() {
+    const active = activeElementOf(floatingEl.value)
+    const focusInside = !!active && !!floatingEl.value?.contains(active)
+    hide()
+    if (focusInside) {
+        focusReference()
+    }
+}
+// Back on Android closes the dropdown as `Esc` does. A dropdown out of sight,
+// in a closed dialog or in a page kept by a `KeepAlive`, may still be expanded:
+// it has no width, and leaves the request to what is in sight
+const { width } = useElementSize(floatingEl, undefined, { box: 'border-box' })
+useCloseRequest(() => expanded.value && width.value > 0, hideAndRestoreFocus)
 /**
  * The innermost dropdown the key was pressed in. Nested dropdowns all hear
  * the same key on `window`: the outer one moved the focus or clicked the item
@@ -756,12 +770,7 @@ function onAction() {
     ) {
         return
     }
-    const active = activeElementOf(floatingEl.value)
-    const focusInside = !!active && !!floatingEl.value?.contains(active)
-    hide()
-    if (focusInside) {
-        focusReference()
-    }
+    hideAndRestoreFocus()
     onParentAction?.()
 }
 

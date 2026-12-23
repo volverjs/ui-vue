@@ -1,7 +1,7 @@
 import type { PlayAttributes } from '@/test/types'
 import { fireEvent, userEvent, waitFor, within } from 'storybook/test'
 import { expect } from '@/test/expect'
-import { hasBrowserKeys, press, tab } from '@/test/keyboard'
+import { hasBrowserKeys, press, requestClose, tab } from '@/test/keyboard'
 import { sleep } from '@/test/sleep'
 
 export async function defaultTest({ canvasElement }: PlayAttributes) {
@@ -962,4 +962,119 @@ export async function ancestorInMotionTest({ canvasElement }: PlayAttributes) {
         await expectPlaced()
         await expectNotSquashed(dropdown)
     })
+}
+
+/**
+ * Back on Android closes the dropdown and gives the focus back to the trigger,
+ * as `Esc` does, which still closes it once.
+ */
+export async function closeRequestTest({ canvasElement }: PlayAttributes) {
+    await within(canvasElement).findByTestId('trigger')
+    if (!hasBrowserKeys) {
+        return
+    }
+    const { trigger, changes, items } = tabOutElements(canvasElement)
+
+    await openWithEnter(document, trigger, () => items()[0])
+    await expect(canvasElement.querySelector('.vv-dropdown')).toHaveNoViolations()
+    await requestClose()
+    await waitFor(() => expect(items()[0]).not.toBeVisible())
+    await expect(document.activeElement).toBe(trigger)
+    await expect(changes()).toBe('true false')
+
+    await openWithEnter(document, trigger, () => items()[0])
+    await press('{Escape}')
+    await waitFor(() => expect(items()[0]).not.toBeVisible())
+    await expect(document.activeElement).toBe(trigger)
+    await expect(changes()).toBe('true false true false')
+}
+
+/** In a browser without `CloseWatcher` the dropdown opens, and `Esc` closes it. */
+export async function closeRequestUnsupportedTest({ canvasElement }: PlayAttributes) {
+    await within(canvasElement).findByTestId('trigger')
+    const { trigger, items } = tabOutElements(canvasElement)
+    const browser = globalThis as { CloseWatcher?: unknown }
+    const { CloseWatcher } = browser
+    browser.CloseWatcher = undefined
+    try {
+        await openWithEnter(document, trigger, () => items()[0])
+        await press('{Escape}')
+        await waitFor(() => expect(items()[0]).not.toBeVisible())
+        await expect(document.activeElement).toBe(trigger)
+    } finally {
+        browser.CloseWatcher = CloseWatcher
+    }
+}
+
+/**
+ * Back closes the nested dropdown alone and gives the focus back to the item
+ * that opened it, then the outer one.
+ */
+export async function nestedCloseRequestTest({ canvasElement }: PlayAttributes) {
+    const trigger = await within(canvasElement).findByTestId('trigger')
+    if (!hasBrowserKeys) {
+        return
+    }
+    const action = (label: string) =>
+        [
+            ...canvasElement.querySelectorAll<HTMLElement>(
+                '.vv-dropdown-action',
+            ),
+        ].find(element => element.textContent?.trim() === label)
+
+    await openWithEnter(document, trigger, () => action('Update'))
+    await tab()
+    await tab()
+    await expect(document.activeElement).toBe(action('More'))
+    await press('{Enter}')
+    await waitFor(() => expect(document.activeElement).toBe(action('Create')))
+    await expect(canvasElement.querySelector('.vv-dropdown')).toHaveNoViolations()
+
+    await requestClose()
+    await waitFor(() => expect(action('Create')).not.toBeVisible())
+    await expect(document.activeElement).toBe(action('More'))
+    await expect(action('Update')).toBeVisible()
+
+    await requestClose()
+    await waitFor(() => expect(action('Update')).not.toBeVisible())
+    await expect(document.activeElement).toBe(trigger)
+}
+
+/**
+ * An open dropdown out of sight, here in a page a `KeepAlive` took away, takes
+ * no Back: the dialog around it closes at once. Back in sight, it closes first.
+ */
+export async function closeRequestHiddenTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const button = await canvas.findByTestId('button')
+    if (!hasBrowserKeys) {
+        return
+    }
+    const dialog = canvas.getByTestId('dialog') as HTMLDialogElement
+    const pressOn = async (element: HTMLElement) => {
+        element.focus()
+        await press('{Enter}')
+    }
+    const item = () => dialog.querySelector('.vv-dropdown-action')
+
+    await pressOn(button)
+    await waitFor(() => expect(dialog).toHaveProperty('open', true))
+    await pressOn(within(dialog).getByTestId('trigger'))
+    await waitFor(() => expect(item()).toBeVisible())
+    await expect(dialog).toHaveNoViolations()
+
+    await pressOn(within(dialog).getByTestId('toggle'))
+    await waitFor(() => expect(item()).toBeNull())
+    await sleep(100)
+    await requestClose()
+    await waitFor(() => expect(dialog).toHaveProperty('open', false))
+
+    await pressOn(button)
+    await waitFor(() => expect(dialog).toHaveProperty('open', true))
+    await pressOn(within(dialog).getByTestId('toggle'))
+    await waitFor(() => expect(item()).toBeVisible())
+    await sleep(100)
+    await requestClose()
+    await waitFor(() => expect(item()).not.toBeVisible())
+    await expect(dialog).toHaveProperty('open', true)
 }

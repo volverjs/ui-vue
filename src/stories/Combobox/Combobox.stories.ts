@@ -12,6 +12,7 @@ import {
     autoOpenEscapeTest,
     clearAndRetypeTest,
     clearSearchTest,
+    closeRequestInDialogTest,
     debouncedSearchTest,
     defaultTest,
     focusAfterChoiceTest,
@@ -586,4 +587,42 @@ export const AriaDescribedby: Story = {
 		`,
     }),
     play: ariaDescribedbyTest,
+}
+
+function renderInDialog(keepOpen: boolean): Story['render'] {
+    return args => ({
+        components: { VvCombobox, VvDialog },
+        setup() {
+            return { args, keepOpen, inputValue: ref(), open: ref(false) }
+        },
+        // with no title there is no close button before the combobox, which
+        // takes the focus as the dialog opens
+        template: /* html */ `
+			<vv-dialog v-model="open" :keep-open="keepOpen" aria-label="Dialog" data-testId="dialog">
+				<vv-combobox v-bind="args" v-model="inputValue" data-testId="element" />
+			</vv-dialog>
+			<button class="vv-button" @click="open = true" data-testId="button">Open</button>
+		`,
+    })
+}
+
+/**
+ * Back on Android closes the list of a combobox and leaves the dialog around
+ * it open, though one press opened both.
+ */
+export const CloseRequestInDialog: Story = {
+    args: {
+        ...defaultArgs,
+        autoOpen: true,
+        searchable: true,
+    },
+    render: renderInDialog(false),
+    play: closeRequestInDialogTest(false),
+}
+
+/** The same in a `keepOpen` dialog. */
+export const CloseRequestInKeepOpenDialog: Story = {
+    ...CloseRequestInDialog,
+    render: renderInDialog(true),
+    play: closeRequestInDialogTest(true),
 }

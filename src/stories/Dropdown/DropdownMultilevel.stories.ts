@@ -9,6 +9,7 @@ import { argTypes, defaultArgs } from './Dropdown.settings'
 import {
     defaultTest,
     nestedClickTest,
+    nestedCloseRequestTest,
     nestedInItemTest,
     nestedKeyboardTest,
     nestedTabOutTest,
@@ -85,6 +86,14 @@ export const NestedKeyboard: Story = {
 export const NestedClick: Story = {
     ...Default,
     play: nestedClickTest,
+}
+
+/**
+ * Back on Android closes the nested dropdown alone, then the outer one.
+ */
+export const NestedCloseRequest: Story = {
+    ...Default,
+    play: nestedCloseRequestTest,
 }
 
 /**
