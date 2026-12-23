@@ -103,10 +103,10 @@ watch(focusedWithin, (newValue) => {
  */
 function mayTakeFocus(node: EventTarget) {
     return (
-        node instanceof HTMLElement
+        (node instanceof HTMLElement || node instanceof SVGElement)
         && (node.tabIndex >= 0
             || node.hasAttribute('tabindex')
-            || node.isContentEditable
+            || ('isContentEditable' in node && node.isContentEditable)
             || node.localName.includes('-'))
     )
 }
@@ -116,6 +116,8 @@ function mayTakeFocus(node: EventTarget) {
  * browser moved it out of the field, to the body or to the dialog around it,
  * and the list closed. A dropdown with a custom position, as with the `mobile`
  * modifier, is the backdrop of its list: a press on it still closes the list.
+ * The position is read on the dropdown pressed, which may be one nested in a
+ * slot of this one.
  */
 function onMousedownWrapper(e: MouseEvent) {
     const path = e.composedPath()
@@ -123,7 +125,12 @@ function onMousedownWrapper(e: MouseEvent) {
         node =>
             node instanceof Element && node.classList.contains('vv-dropdown'),
     )
-    if (index < 0 || (index === 0 && dropdownEl.value?.customPosition)) {
+    const isBackdrop
+        = index === 0
+            && getComputedStyle(path[0] as Element)
+                .getPropertyValue('--dropdown-custom-position')
+                .trim() === 'true'
+    if (index < 0 || isBackdrop) {
         return
     }
     if (!path.slice(0, index).some(mayTakeFocus)) {

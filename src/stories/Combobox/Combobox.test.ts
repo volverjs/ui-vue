@@ -337,11 +337,24 @@ export async function pressInDropdownSlotsTest({ canvasElement }: PlayAttributes
     // the room of the dropdown around its slots
     await press(dropdown)
     await expect(search()).toHaveFocus()
-    // a custom element may hold a field: the press is left to the browser
-    const custom = document.createElement('custom-field')
-    dropdown.append(custom)
-    await expect(fireEvent.mouseDown(custom)).toBe(true)
-    custom.remove()
+    // left to the browser: a control drawn in SVG, a custom element, which may
+    // hold a field, and the backdrop of a dropdown nested in this one
+    const nodes = document.createElement('div')
+    nodes.innerHTML = `
+        <svg class="decorative"><a href="#"><circle r="4" /></a></svg>
+        <svg tabindex="0"></svg>
+        <custom-field></custom-field>
+        <div class="vv-dropdown" style="--dropdown-custom-position: true"></div>
+    `
+    dropdown.append(nodes)
+    const isLeftToBrowser = (selector: string) =>
+        fireEvent.mouseDown(nodes.querySelector(selector) as Element)
+    await expect(isLeftToBrowser('circle')).toBe(true)
+    await expect(isLeftToBrowser('svg[tabindex]')).toBe(true)
+    await expect(isLeftToBrowser('custom-field')).toBe(true)
+    await expect(isLeftToBrowser('.vv-dropdown')).toBe(true)
+    await expect(isLeftToBrowser('.decorative')).toBe(false)
+    nodes.remove()
 
     const checkbox = within(dropdown).getByRole('checkbox')
     await press(within(dropdown).getByText('Show the archived ones'))
