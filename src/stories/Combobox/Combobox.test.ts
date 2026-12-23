@@ -398,6 +398,54 @@ export async function pressInDropdownSlotsTest({ canvasElement }: PlayAttributes
     }
 }
 
+/**
+ * A list scrolled down stays where it is after a choice, which changes the
+ * hint of the option, and when the page scrolls or the window changes size:
+ * each of them places the dropdown again, and took the list back to its top.
+ * The results of a search are read from the first one.
+ */
+export async function scrollKeptTest({ canvasElement }: PlayAttributes) {
+    const element = await within(canvasElement).findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const list = element.querySelector('.vv-dropdown__list') as HTMLElement
+    const search = () =>
+        element.querySelector('input[type="search"]') as HTMLInputElement
+
+    await userEvent.click(combobox)
+    await waitFor(() => {
+        expect(search()).toHaveFocus()
+        expect(list.scrollHeight).toBeGreaterThan(list.clientHeight + 1000)
+    })
+    await expect(element).toHaveNoViolations()
+    list.scrollTop = 1000
+
+    const option = within(list).getByRole('option', { name: /^Option 30\b/ })
+    await userEvent.click(option)
+    await waitFor(() => expect(option).toHaveAttribute('aria-selected', 'true'))
+    await sleep(200)
+    await expect(list.scrollTop).toBe(1000)
+
+    globalThis.dispatchEvent(new Event('resize'))
+    await sleep(200)
+    await expect(list.scrollTop).toBe(1000)
+
+    // an item loaded while the focus is in the search, with no text typed
+    search().focus()
+    const loaded = document.createElement('div')
+    list.append(loaded)
+    await sleep(200)
+    await expect(list.scrollTop).toBe(1000)
+    loaded.remove()
+
+    await userEvent.type(search(), '1')
+    await waitFor(() =>
+        expect(within(list).queryByText('Option 2')).toBeNull(),
+    )
+    await sleep(200)
+    await expect(list.scrollHeight).toBeGreaterThan(list.clientHeight + 1000)
+    await expect(list.scrollTop).toBe(0)
+}
+
 /** A press on the dropdown that covers the page, around its list, closes it. */
 export async function pressOnMobileBackdropTest({ canvasElement }: PlayAttributes) {
     const element = await within(canvasElement).findByTestId('element')

@@ -21,6 +21,7 @@ import {
     pressInDropdownSlotsTest,
     pressOnMobileBackdropTest,
     scrollbarInDialogTest,
+    scrollKeptTest,
     searchInTurkishLocaleTest,
     shiftTabOutTest,
 } from './Combobox.test'
@@ -435,6 +436,21 @@ export const PressInDropdownSlots: Story = {
 		`,
     }),
     play: pressInDropdownSlotsTest,
+}
+
+/**
+ * A list scrolled down stays where it is after a choice and when the page
+ * scrolls, and goes back to its top for the results of a search.
+ */
+export const ScrollKept: Story = {
+    ...Default,
+    args: {
+        ...defaultArgs,
+        multiple: true,
+        searchable: true,
+        options: Array.from({ length: 200 }, (_, index) => `Option ${index + 1}`),
+    },
+    play: scrollKeptTest,
 }
 
 /**
