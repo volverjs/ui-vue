@@ -9,12 +9,15 @@ import { argTypes, defaultArgs } from './Combobox.settings'
 import {
     ariaDescribedbyTest,
     ariaLabelTest,
+    arrowsInLongListTest,
+    autofocusPastDisabledTest,
     autoOpenEscapeTest,
     clearAndRetypeTest,
     clearSearchTest,
     closeRequestInDialogTest,
     debouncedSearchTest,
     defaultTest,
+    enterPastDisabledTest,
     focusAfterChoiceTest,
     focusMovedWhileOpeningTest,
     focusOnHoverTouchTest,
@@ -229,8 +232,9 @@ export const SearchInTurkishLocale: Story = {
 }
 
 /**
- * `focusOnHover` follows a mouse alone: a tap on an option leaves the focus
- * where it was, and a mouse over an option moves it there.
+ * `focusOnHover` follows a mouse that moves: a tap on an option, or a still
+ * mouse the options scroll under, leaves the focus where it was, and a mouse
+ * over an option moves it there.
  */
 export const FocusOnHoverTouch: Story = {
     ...Searchable,
@@ -453,6 +457,47 @@ export const ScrollKept: Story = {
         options: Array.from({ length: 200 }, (_, index) => `Option ${index + 1}`),
     },
     play: scrollKeptTest,
+}
+
+/**
+ * The arrows scroll a long list to the option they reach, which is always in
+ * sight, and the list opens again from its first option.
+ */
+export const ArrowsInLongList: Story = {
+    ...Default,
+    args: {
+        ...defaultArgs,
+        searchable: true,
+        strategy: 'absolute',
+        transitionName: 'vv-dropdown--fade-block',
+        options: ScrollKept.args?.options,
+    },
+    play: arrowsInLongListTest,
+}
+
+/**
+ * Enter in the search goes to the first option, past the disabled ones, and
+ * takes the list to it.
+ */
+export const EnterPastDisabled: Story = {
+    ...Default,
+    args: {
+        ...defaultArgs,
+        searchable: true,
+        options: Array.from({ length: 200 }, (_, index) => ({
+            label: `Option ${index + 1}`,
+            value: index,
+            disabled: index < 50,
+        })),
+    },
+    play: enterPastDisabledTest,
+}
+
+/** Without a search the first option takes the focus as the list opens. */
+export const AutofocusPastDisabled: Story = {
+    ...EnterPastDisabled,
+    args: { ...EnterPastDisabled.args, searchable: false },
+    play: autofocusPastDisabledTest,
 }
 
 /**
