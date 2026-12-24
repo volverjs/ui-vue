@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { Ref } from 'vue'
 import type {
     AutoPlacementOptions,
     FlipOptions,
@@ -633,26 +632,7 @@ function dropdownOfKey(e: KeyboardEvent) {
     )
 }
 /**
- * Focuses the first element of `container`, and takes the list to it. The page
- * does not scroll: a dropdown that opens is not in its place yet.
- */
-function focusFirstOf(container: Ref<HTMLElement | undefined>) {
-    nextTick(() => {
-        const [first] = getKeyboardFocusableElements(container.value ?? null)
-        first?.focus({ preventScroll: true })
-        if (listEl.value?.contains(first)) {
-            scrollListToTop()
-        }
-    })
-}
-function focusFirst() {
-    focusFirstOf(floatingEl)
-}
-function focusFirstListElement() {
-    focusFirstOf(listEl)
-}
-/**
- * Focuses the item an arrow reached, and scrolls the list to it as little as
+ * Focuses an element of the dropdown, and scrolls the list to it as little as
  * it takes. The list alone: `scrollIntoView` scrolled the page too, after an
  * item of a list that still slides into place.
  */
@@ -666,6 +646,14 @@ function focusInSight(element: HTMLElement | undefined) {
     const above = top - list.getBoundingClientRect().top - list.clientTop
     const below = above + height - list.clientHeight
     list.scrollTop += Math.min(above, Math.max(0, below))
+}
+function focusFirst() {
+    nextTick(() =>
+        focusInSight(getKeyboardFocusableElements(floatingEl.value)[0]),
+    )
+}
+function focusFirstListElement() {
+    nextTick(() => focusInSight(getKeyboardFocusableElements(listEl.value)[0]))
 }
 function focusNext() {
     nextTick(() => {

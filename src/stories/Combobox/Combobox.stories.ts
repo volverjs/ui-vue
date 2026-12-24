@@ -16,6 +16,7 @@ import {
     closeRequestInDialogTest,
     debouncedSearchTest,
     defaultTest,
+    enterPastDisabledTest,
     focusAfterChoiceTest,
     focusMovedWhileOpeningTest,
     focusOnHoverTouchTest,
@@ -471,6 +472,24 @@ export const ArrowsInLongList: Story = {
         options: ScrollKept.args?.options,
     },
     play: arrowsInLongListTest,
+}
+
+/**
+ * Enter in the search goes to the first option, past the disabled ones, and
+ * takes the list to it.
+ */
+export const EnterPastDisabled: Story = {
+    ...Default,
+    args: {
+        ...defaultArgs,
+        searchable: true,
+        options: Array.from({ length: 200 }, (_, index) => ({
+            label: `Option ${index + 1}`,
+            value: index,
+            disabled: index < 50,
+        })),
+    },
+    play: enterPastDisabledTest,
 }
 
 /**

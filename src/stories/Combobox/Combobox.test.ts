@@ -465,6 +465,18 @@ export async function scrollKeptTest({ canvasElement }: PlayAttributes) {
     await expect(list.scrollTop).toBe(0)
 }
 
+/** The option named `name` has the focus, and the list shows the whole of it. */
+async function expectFocusInSight(list: HTMLElement, name: string) {
+    const option = within(list).getByRole('option', {
+        name: new RegExp(`^${name}\\b`),
+    })
+    await waitFor(() => expect(option).toHaveFocus())
+    const { top, bottom } = option.getBoundingClientRect()
+    const sight = list.getBoundingClientRect()
+    await expect(top).toBeGreaterThanOrEqual(sight.top - 1)
+    await expect(bottom).toBeLessThanOrEqual(sight.bottom + 1)
+}
+
 /**
  * The arrows scroll the list to the option they reach, past either end too, and
  * so does Enter in the search, which goes to the first result. A list closed
@@ -488,23 +500,14 @@ export async function arrowsInLongListTest({ canvasElement }: PlayAttributes) {
             await press(key)
         }
     }
-    const expectInSight = async (name: string) => {
-        const option = within(list).getByRole('option', {
-            name: new RegExp(`^${name}\\b`),
-        })
-        await waitFor(() => expect(option).toHaveFocus())
-        const { top, bottom } = option.getBoundingClientRect()
-        const sight = list.getBoundingClientRect()
-        await expect(top).toBeGreaterThanOrEqual(sight.top - 1)
-        await expect(bottom).toBeLessThanOrEqual(sight.bottom + 1)
-    }
+    const expectInSight = (name: string) => expectFocusInSight(list, name)
 
     // a list that still slides into place does not scroll the page
     list.style.transitionDuration = '1min'
     await open()
+    await waitFor(() => expect(list.getAnimations()).toHaveLength(1))
     await press('{ArrowUp}')
     await expectInSight('Option 200')
-    await expect(list.getAnimations()).toHaveLength(1)
     await expect(globalThis.scrollY).toBe(0)
     list.style.transitionDuration = ''
     list.getAnimations().forEach(animation => animation.finish())
@@ -530,6 +533,32 @@ export async function arrowsInLongListTest({ canvasElement }: PlayAttributes) {
     list.scrollTop = 1000
     await press('{Enter}')
     await expectInSight('Option 1')
+}
+
+/**
+ * Enter in the search goes to the first option that takes the focus, past more
+ * disabled ones than the list shows, wherever the list is scrolled to.
+ */
+export async function enterPastDisabledTest({ canvasElement }: PlayAttributes) {
+    const element = await within(canvasElement).findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const list = element.querySelector('.vv-dropdown__list') as HTMLElement
+    const search = () =>
+        element.querySelector('input[type="search"]') as HTMLInputElement
+
+    await userEvent.click(combobox)
+    await waitFor(() => {
+        expect(search()).toHaveFocus()
+        expect(list.scrollHeight).toBeGreaterThan(list.clientHeight + 1000)
+    })
+    await expect(element).toHaveNoViolations()
+    await press('{Enter}')
+    await expectFocusInSight(list, 'Option 51')
+
+    list.scrollTop = list.scrollHeight
+    search().focus()
+    await press('{Enter}')
+    await expectFocusInSight(list, 'Option 51')
 }
 
 /** A press on the dropdown that covers the page, around its list, closes it. */
