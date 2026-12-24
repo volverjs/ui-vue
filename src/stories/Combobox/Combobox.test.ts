@@ -465,6 +465,73 @@ export async function scrollKeptTest({ canvasElement }: PlayAttributes) {
     await expect(list.scrollTop).toBe(0)
 }
 
+/**
+ * The arrows scroll the list to the option they reach, past either end too, and
+ * so does Enter in the search, which goes to the first result. A list closed
+ * down its options opens again from the first one.
+ */
+export async function arrowsInLongListTest({ canvasElement }: PlayAttributes) {
+    const element = await within(canvasElement).findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const list = element.querySelector('.vv-dropdown__list') as HTMLElement
+    const search = () =>
+        element.querySelector('input[type="search"]') as HTMLInputElement
+    const open = async () => {
+        await userEvent.click(combobox)
+        await waitFor(() => {
+            expect(search()).toHaveFocus()
+            expect(list.scrollHeight).toBeGreaterThan(list.clientHeight + 1000)
+        })
+    }
+    const pressTimes = async (key: string, times: number) => {
+        for (let i = 0; i < times; i++) {
+            await press(key)
+        }
+    }
+    const expectInSight = async (name: string) => {
+        const option = within(list).getByRole('option', {
+            name: new RegExp(`^${name}\\b`),
+        })
+        await waitFor(() => expect(option).toHaveFocus())
+        const { top, bottom } = option.getBoundingClientRect()
+        const sight = list.getBoundingClientRect()
+        await expect(top).toBeGreaterThanOrEqual(sight.top - 1)
+        await expect(bottom).toBeLessThanOrEqual(sight.bottom + 1)
+    }
+
+    // a list that still slides into place does not scroll the page
+    list.style.transitionDuration = '1min'
+    await open()
+    await press('{ArrowUp}')
+    await expectInSight('Option 200')
+    await expect(list.getAnimations()).toHaveLength(1)
+    await expect(globalThis.scrollY).toBe(0)
+    list.style.transitionDuration = ''
+    list.getAnimations().forEach(animation => animation.finish())
+    await waitFor(() =>
+        expect(element.querySelector('[class*="enter-active"]')).toBeNull(),
+    )
+    await expect(element).toHaveNoViolations()
+
+    await pressTimes('{ArrowDown}', 2)
+    await expectInSight('Option 1')
+    await pressTimes('{ArrowDown}', 30)
+    await expectInSight('Option 31')
+    await pressTimes('{ArrowUp}', 20)
+    await expectInSight('Option 11')
+
+    await pressTimes('{ArrowDown}', 20)
+    await press('{Enter}')
+    await waitFor(() => expect(list).not.toBeVisible())
+    await open()
+    await sleep(200)
+    await expect(list.scrollTop).toBe(0)
+
+    list.scrollTop = 1000
+    await press('{Enter}')
+    await expectInSight('Option 1')
+}
+
 /** A press on the dropdown that covers the page, around its list, closes it. */
 export async function pressOnMobileBackdropTest({ canvasElement }: PlayAttributes) {
     const element = await within(canvasElement).findByTestId('element')
@@ -734,17 +801,26 @@ export async function quietTest({ canvasElement }: PlayAttributes) {
     }
 }
 
-// What the browser fires when a pointer enters an element: the pointer event,
-// then the compatibility `mouseenter`, which a tap on touch fires as well
-function pointerEnter(element: HTMLElement, pointerType: 'mouse' | 'touch') {
+// What the browser fires when a pointer enters an element: the pointer events,
+// then the compatibility `mouseenter`, which a tap on touch fires as well. A
+// list that scrolls under a still mouse enters an element with no `movementX`
+function pointerEnter(
+    element: HTMLElement,
+    pointerType: 'mouse' | 'touch',
+    movementX = 1,
+) {
     element.dispatchEvent(new PointerEvent('pointerenter', { pointerType }))
+    element.dispatchEvent(
+        new PointerEvent('pointermove', { pointerType, movementX }),
+    )
     element.dispatchEvent(new MouseEvent('mouseenter'))
 }
 
 /**
  * `focusOnHover` moves the focus to an option under a mouse, and not under a
  * finger: a tap fires `mouseenter` before the click, and the focus moved there
- * by script after typing in the search showed the ring of the keyboard.
+ * by script after typing in the search showed the ring of the keyboard. Nor
+ * under a still mouse, which the options move under as the list scrolls.
  */
 export async function focusOnHoverTouchTest({ canvasElement }: PlayAttributes) {
     const element = await within(canvasElement).findByTestId('element')
@@ -763,9 +839,22 @@ export async function focusOnHoverTouchTest({ canvasElement }: PlayAttributes) {
     await sleep(100)
     await expect(search()).toHaveFocus()
 
+    pointerEnter(first, 'mouse', 0)
+    await sleep(100)
+    await expect(search()).toHaveFocus()
+
     pointerEnter(second, 'mouse')
     await sleep(100)
     await expect(second).toHaveFocus()
+
+    // a field in an option keeps the focus while the mouse moves over them
+    const field = document.createElement('input')
+    first.append(field)
+    field.focus()
+    pointerEnter(first, 'mouse')
+    await sleep(100)
+    await expect(field).toHaveFocus()
+    field.remove()
 
     await inBothThemes(() => expect(element).toHaveNoViolations())
 }

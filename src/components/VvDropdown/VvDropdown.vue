@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Ref } from 'vue'
 import type {
     AutoPlacementOptions,
     FlipOptions,
@@ -378,6 +379,9 @@ useMutationObserver(
     },
     { childList: true, subtree: true, characterData: true },
 )
+function scrollListToTop() {
+    listEl.value?.scrollTo({ top: 0, behavior: 'instant' })
+}
 // what is typed in a field around the list, a search in the dropdown or the
 // field that opens it, filters the items: the results are read from the first
 useEventListener(
@@ -393,7 +397,7 @@ useEventListener(
                 element => element instanceof Node && element.contains(field),
             )
         ) {
-            listEl.value?.scrollTo({ top: 0, behavior: 'instant' })
+            scrollListToTop()
         }
     },
     { capture: true, passive: true },
@@ -628,29 +632,40 @@ function dropdownOfKey(e: KeyboardEvent) {
         ?? undefined
     )
 }
-function focusFirst() {
+/**
+ * Focuses the first element of `container`, and takes the list to it. The page
+ * does not scroll: a dropdown that opens is not in its place yet.
+ */
+function focusFirstOf(container: Ref<HTMLElement | undefined>) {
     nextTick(() => {
-        const focusableElements = getKeyboardFocusableElements(
-            floatingEl.value,
-        )
-        if (focusableElements.length > 0) {
-            focusableElements[0].focus({
-                preventScroll: true,
-            })
+        const [first] = getKeyboardFocusableElements(container.value ?? null)
+        first?.focus({ preventScroll: true })
+        if (listEl.value?.contains(first)) {
+            scrollListToTop()
         }
     })
 }
+function focusFirst() {
+    focusFirstOf(floatingEl)
+}
 function focusFirstListElement() {
-    nextTick(() => {
-        const focusableElements = getKeyboardFocusableElements(
-            listEl.value,
-        )
-        if (focusableElements.length > 0) {
-            focusableElements[0].focus({
-                preventScroll: true,
-            })
-        }
-    })
+    focusFirstOf(listEl)
+}
+/**
+ * Focuses the item an arrow reached, and scrolls the list to it as little as
+ * it takes. The list alone: `scrollIntoView` scrolled the page too, after an
+ * item of a list that still slides into place.
+ */
+function focusInSight(element: HTMLElement | undefined) {
+    element?.focus({ preventScroll: true })
+    const list: HTMLElement | undefined = listEl.value
+    if (!element || !list?.contains(element)) {
+        return
+    }
+    const { top, height } = element.getBoundingClientRect()
+    const above = top - list.getBoundingClientRect().top - list.clientTop
+    const below = above + height - list.clientHeight
+    list.scrollTop += Math.min(above, Math.max(0, below))
 }
 function focusNext() {
     nextTick(() => {
@@ -665,15 +680,10 @@ function focusNext() {
             const activeElementIndex = focusableElements.indexOf(
                 activeElement as HTMLElement,
             )
-            if (activeElementIndex < focusableElements.length - 1) {
-                focusableElements[activeElementIndex + 1].focus({
-                    preventScroll: true,
-                })
-            } else {
-                focusableElements[0].focus({
-                    preventScroll: true,
-                })
-            }
+            focusInSight(
+                focusableElements[activeElementIndex + 1]
+                ?? focusableElements[0],
+            )
         }
     })
 }
@@ -690,15 +700,10 @@ function focusPrev() {
             const activeElementIndex = focusableElements.indexOf(
                 activeElement as HTMLElement,
             )
-            if (activeElementIndex > 0) {
-                focusableElements[activeElementIndex - 1].focus({
-                    preventScroll: true,
-                })
-                return
-            }
-            focusableElements.at(-1)?.focus({
-                preventScroll: true,
-            })
+            focusInSight(
+                focusableElements[activeElementIndex - 1]
+                ?? focusableElements.at(-1),
+            )
         }
     })
 }
@@ -972,6 +977,8 @@ const dropdownTransitionHandlers = {
         emit('afterLeave')
     },
     'enter': () => {
+        // on display again, the list has the scroll it was closed with
+        scrollListToTop()
         emit('enter')
     },
     'after-enter': () => {

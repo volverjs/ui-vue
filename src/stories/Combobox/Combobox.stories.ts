@@ -9,6 +9,7 @@ import { argTypes, defaultArgs } from './Combobox.settings'
 import {
     ariaDescribedbyTest,
     ariaLabelTest,
+    arrowsInLongListTest,
     autoOpenEscapeTest,
     clearAndRetypeTest,
     clearSearchTest,
@@ -229,8 +230,9 @@ export const SearchInTurkishLocale: Story = {
 }
 
 /**
- * `focusOnHover` follows a mouse alone: a tap on an option leaves the focus
- * where it was, and a mouse over an option moves it there.
+ * `focusOnHover` follows a mouse that moves: a tap on an option, or a still
+ * mouse the options scroll under, leaves the focus where it was, and a mouse
+ * over an option moves it there.
  */
 export const FocusOnHoverTouch: Story = {
     ...Searchable,
@@ -453,6 +455,22 @@ export const ScrollKept: Story = {
         options: Array.from({ length: 200 }, (_, index) => `Option ${index + 1}`),
     },
     play: scrollKeptTest,
+}
+
+/**
+ * The arrows scroll a long list to the option they reach, which is always in
+ * sight, and the list opens again from its first option.
+ */
+export const ArrowsInLongList: Story = {
+    ...Default,
+    args: {
+        ...defaultArgs,
+        searchable: true,
+        strategy: 'absolute',
+        transitionName: 'vv-dropdown--fade-block',
+        options: ScrollKept.args?.options,
+    },
+    play: arrowsInLongListTest,
 }
 
 /**
