@@ -595,8 +595,9 @@ function focusReference() {
 }
 /** Closes the dropdown: a focus inside it goes back to the reference. */
 function hideAndRestoreFocus() {
-    const active = activeElementOf(floatingEl.value)
-    const focusInside = !!active && !!floatingEl.value?.contains(active)
+    // an item of the page in a `<slot>` has the focus outside the shadow root
+    const active = activeElementOf(floatingEl.value) ?? document.activeElement
+    const focusInside = !!active && isDrawnInside(active)
     hide()
     if (focusInside) {
         focusReference()

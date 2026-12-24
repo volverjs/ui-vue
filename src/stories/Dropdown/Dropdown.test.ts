@@ -839,6 +839,16 @@ export async function tabOutInShadowRootTest({
     await waitFor(() => expect(items()[0]).not.toBeVisible())
     await expect(root.activeElement).toBe(trigger)
     await expect(changes()).toBe('true false true false')
+
+    if (!hasBrowserKeys) {
+        return
+    }
+    // Back with the focus on the button of the page, as on `Esc`
+    await openWithEnter(root, trigger, () => items()[0])
+    slotted.focus()
+    await requestClose()
+    await waitFor(() => expect(items()[0]).not.toBeVisible())
+    await expect(root.activeElement).toBe(trigger)
 }
 
 /**
