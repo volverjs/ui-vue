@@ -140,6 +140,33 @@ export async function flipNearViewportBottomTest({
     await expect(dropdown).toHaveNoViolations()
 }
 
+/**
+ * A list too long for either side stays below the trigger while a few items
+ * fit there, and goes above, where there is more room, when they do not.
+ */
+export async function longListNearViewportBottomTest({
+    canvasElement,
+}: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const wrapper = await canvas.findByTestId('wrapper')
+    const trigger = await canvas.findByTestId('trigger')
+    const dropdown = getDropdown(wrapper) as HTMLElement
+    const list = getList(dropdown)
+
+    await userEvent.click(trigger)
+    await waitFor(() => expectAbove(dropdown, trigger))
+    await expect(list.clientHeight).toBeGreaterThan(200)
+    await expect(list.scrollHeight).toBeGreaterThan(list.clientHeight + 1)
+    await expect(dropdown).toHaveNoViolations()
+    await userEvent.click(trigger)
+    await waitFor(() => expect(dropdown).not.toBeVisible())
+
+    wrapper.style.bottom = '200px'
+    await userEvent.click(trigger)
+    await waitFor(() => expectBelow(dropdown, trigger))
+    await expect(list.clientHeight).toBeGreaterThan(160)
+}
+
 export async function reopenAfterResizeTest({
     canvasElement,
 }: PlayAttributes) {
@@ -368,9 +395,12 @@ export async function sizeApplyTest({ canvasElement }: PlayAttributes) {
     const trigger = await canvas.findByTestId('trigger')
     const room = await canvas.findByTestId('room')
 
-    // the "apply" passed in "size" runs along with the one of the dropdown
+    // the "apply" passed in "size" runs along with the one of the dropdown. It
+    // widens the open dropdown, which is placed once more in the same pass
     await userEvent.click(trigger)
     await waitFor(() => expect(room).toHaveTextContent(/^\d+$/))
+    const dropdown = canvasElement.querySelector('.vv-dropdown') as HTMLElement
+    await waitFor(() => expect(dropdown.offsetWidth).toBe(320))
 }
 
 /**

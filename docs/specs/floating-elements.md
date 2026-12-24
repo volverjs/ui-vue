@@ -101,6 +101,8 @@ While listing them, one turned out to be a typo: `labelDownload` defaulted to `'
 
 **Impact.** Applications discover this one dropdown at a time and end up setting `strategy: 'fixed'` in the plugin defaults, meaning the shipped default is the one nobody wants. `topLayer` already forces `fixed`, because in the top layer there is no offset parent to position against.
 
+**Status.** Partial. Since 0.0.39 a dropdown with no `strategy` is `fixed` in a `<dialog>`, where the panel left it no room. Elsewhere it is still `absolute`.
+
 **Proposal.** Consider `fixed` as the default in the next major. It costs an `animationFrame` update in `autoUpdate`, which is the price already paid by every application that sets it by hand today.
 
 ## 9. A context menu does not follow the scroll of the page
