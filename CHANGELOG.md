@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.0.38]
+## [0.0.38] - 2026-12-24
 
 ### Fixed
 
