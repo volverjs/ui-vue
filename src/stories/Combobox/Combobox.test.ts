@@ -535,9 +535,25 @@ export async function arrowsInLongListTest({ canvasElement }: PlayAttributes) {
     await expectInSight('Option 1')
 }
 
+/** The first option that takes the focus is in sight from the first opening. */
+export async function autofocusPastDisabledTest({ canvasElement }: PlayAttributes) {
+    const element = await within(canvasElement).findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const list = element.querySelector('.vv-dropdown__list') as HTMLElement
+
+    await userEvent.click(combobox)
+    await waitFor(() => {
+        expect(list.scrollHeight).toBeGreaterThan(list.clientHeight + 1000)
+        expect(element.querySelector('[class*="enter-active"]')).toBeNull()
+    })
+    await expectFocusInSight(list, 'Option 51')
+    await expect(element).toHaveNoViolations()
+}
+
 /**
  * Enter in the search goes to the first option that takes the focus, past more
- * disabled ones than the list shows, wherever the list is scrolled to.
+ * disabled ones than the list shows, wherever the list is scrolled to and
+ * whatever its `scale`, as in a dialog that opens.
  */
 export async function enterPastDisabledTest({ canvasElement }: PlayAttributes) {
     const element = await within(canvasElement).findByTestId('element')
@@ -550,15 +566,19 @@ export async function enterPastDisabledTest({ canvasElement }: PlayAttributes) {
     await waitFor(() => {
         expect(search()).toHaveFocus()
         expect(list.scrollHeight).toBeGreaterThan(list.clientHeight + 1000)
+        expect(element.querySelector('[class*="enter-active"]')).toBeNull()
     })
     await expect(element).toHaveNoViolations()
     await press('{Enter}')
     await expectFocusInSight(list, 'Option 51')
 
-    list.scrollTop = list.scrollHeight
-    search().focus()
-    await press('{Enter}')
-    await expectFocusInSight(list, 'Option 51')
+    for (const scale of ['', '0.5']) {
+        list.style.scale = scale
+        list.scrollTop = list.scrollHeight
+        search().focus()
+        await press('{Enter}')
+        await expectFocusInSight(list, 'Option 51')
+    }
 }
 
 /** A press on the dropdown that covers the page, around its list, closes it. */

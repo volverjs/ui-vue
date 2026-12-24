@@ -10,6 +10,7 @@ import {
     ariaDescribedbyTest,
     ariaLabelTest,
     arrowsInLongListTest,
+    autofocusPastDisabledTest,
     autoOpenEscapeTest,
     clearAndRetypeTest,
     clearSearchTest,
@@ -490,6 +491,13 @@ export const EnterPastDisabled: Story = {
         })),
     },
     play: enterPastDisabledTest,
+}
+
+/** Without a search the first option takes the focus as the list opens. */
+export const AutofocusPastDisabled: Story = {
+    ...EnterPastDisabled,
+    args: { ...EnterPastDisabled.args, searchable: false },
+    play: autofocusPastDisabledTest,
 }
 
 /**

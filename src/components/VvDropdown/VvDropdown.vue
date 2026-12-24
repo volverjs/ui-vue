@@ -632,20 +632,29 @@ function dropdownOfKey(e: KeyboardEvent) {
     )
 }
 /**
- * Focuses an element of the dropdown, and scrolls the list to it as little as
- * it takes. The list alone: `scrollIntoView` scrolled the page too, after an
- * item of a list that still slides into place.
+ * Scrolls the list to an item in it as little as it takes. The list alone:
+ * `scrollIntoView` scrolled the page too, after an item of a list that still
+ * slides into place.
  */
-function focusInSight(element: HTMLElement | undefined) {
-    element?.focus({ preventScroll: true })
+function scrollListTo(element: Element | null) {
     const list: HTMLElement | undefined = listEl.value
     if (!element || !list?.contains(element)) {
         return
     }
     const { top, height } = element.getBoundingClientRect()
-    const above = top - list.getBoundingClientRect().top - list.clientTop
-    const below = above + height - list.clientHeight
+    const sight = list.getBoundingClientRect()
+    // the rects have the `scale` of what is around, as a dialog that opens, and
+    // the scroll does not. `offsetHeight` is rounded, too rough on a long list
+    const scale
+        = sight.height / Number.parseFloat(getComputedStyle(list).height) || 1
+    const above = (top - sight.top) / scale - list.clientTop
+    const below = above + height / scale - list.clientHeight
     list.scrollTop += Math.min(above, Math.max(0, below))
+}
+/** Focuses an element of the dropdown, and scrolls the list to it. */
+function focusInSight(element: HTMLElement | undefined) {
+    element?.focus({ preventScroll: true })
+    scrollListTo(element ?? null)
 }
 function focusFirst() {
     nextTick(() =>
@@ -970,6 +979,11 @@ const dropdownTransitionHandlers = {
         emit('enter')
     },
     'after-enter': () => {
+        // the first item took the focus before the list had its cap; a list
+        // scrolled in the meantime stays where it is
+        if (!listEl.value?.scrollTop) {
+            scrollListTo(activeElementOf(floatingEl.value))
+        }
         emit('afterExpand')
         emit('afterEnter')
     },
