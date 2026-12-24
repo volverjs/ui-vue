@@ -2,7 +2,7 @@ import type { PlayAttributes } from '@/test/types'
 import { fireEvent, userEvent, waitFor, within } from 'storybook/test'
 import { defaultTest as selectDefaultTest } from '@/stories/Select/Select.test'
 import { expect } from '@/test/expect'
-import { tab } from '@/test/keyboard'
+import { hasBrowserKeys, press, requestClose, tab } from '@/test/keyboard'
 import { sleep } from '@/test/sleep'
 import { inBothThemes } from '@/test/theme'
 
@@ -870,4 +870,57 @@ export async function clearAndRetypeTest({ canvasElement }: PlayAttributes) {
     await expect(search()).toHaveValue('Opti')
     await expect(canvas.getByTestId('search')).toHaveTextContent('Opti')
     await expect(canvas.getByTestId('changes')).toHaveTextContent('Opti||Opti')
+}
+
+/**
+ * In a dialog that opens with its focus on an `autoOpen` combobox, one key
+ * opens both, and Back on Android closes the list alone: the focus goes back
+ * to the field and the list stays closed. Closed by a choice, the list leaves
+ * the next Back to the dialog.
+ */
+export function closeRequestInDialogTest(keepOpen: boolean) {
+    return async ({ canvasElement }: PlayAttributes) => {
+        const canvas = within(canvasElement)
+        const button = await canvas.findByTestId('button')
+        if (!hasBrowserKeys) {
+            return
+        }
+        const dialog = canvas.getByTestId('dialog') as HTMLDialogElement
+        const element = within(dialog).getByTestId('element')
+        const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+        const expectList = (expanded: boolean) =>
+            waitFor(() =>
+                expect(combobox).toHaveAttribute('aria-expanded', `${expanded}`),
+            )
+
+        button.focus()
+        await press('{Enter}')
+        await waitFor(() => expect(dialog).toHaveProperty('open', true))
+        await expectList(true)
+        await waitFor(() =>
+            expect(element.querySelector('.vv-dropdown')).toContainElement(
+                document.activeElement as HTMLElement,
+            ),
+        )
+        await expect(element).toHaveNoViolations()
+
+        await requestClose()
+        await expectList(false)
+        await sleep(500)
+        await expectList(false)
+        await expect(combobox).toHaveFocus()
+        await expect(dialog).toHaveProperty('open', true)
+        if (keepOpen) {
+            return
+        }
+
+        await userEvent.click(combobox)
+        await expectList(true)
+        await userEvent.click(
+            element.querySelector('[role="option"]') as HTMLElement,
+        )
+        await expectList(false)
+        await requestClose()
+        await waitFor(() => expect(dialog).toHaveProperty('open', false))
+    }
 }

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import type { App } from 'vue'
 import { computed, createApp, onBeforeUnmount, onMounted, ref } from 'vue'
 import VvButton from '@/components/VvButton/VvButton.vue'
+import VvDialog from '@/components/VvDialog/VvDialog.vue'
 import VvDropdown from '@/components/VvDropdown/VvDropdown.vue'
 import VvDropdownAction from '@/components/VvDropdown/VvDropdownAction.vue'
 import VvDropdownOption from '@/components/VvDropdown/VvDropdownOption.vue'
@@ -12,6 +13,9 @@ import {
     actionClickTest,
     actionPressedTest,
     ancestorInMotionTest,
+    closeRequestHiddenTest,
+    closeRequestTest,
+    closeRequestUnsupportedTest,
     contentChangesWhileOpenTest,
     defaultTest,
     enterOnItemInShadowRootTest,
@@ -1039,4 +1043,68 @@ export const AncestorInMotionInShadowRoot: Story = {
             expanded: ref(false),
             changes: ref<boolean[]>([]),
         }))(),
+}
+
+/**
+ * Back on Android closes the open dropdown, `keepOpen` too, and the focus goes
+ * back to the trigger, as on `Esc`.
+ */
+export const CloseRequest: Story = {
+    ...TabOut,
+    args: {
+        ...defaultArgs,
+        keepOpen: true,
+        topLayer: true,
+    },
+    play: closeRequestTest,
+}
+
+/** The same dropdown in a browser without `CloseWatcher`. */
+export const CloseRequestUnsupported: Story = {
+    ...CloseRequest,
+    play: closeRequestUnsupportedTest,
+}
+
+/**
+ * A dropdown left open in a page kept by a `KeepAlive`, in a dialog: while the
+ * page is away, Back closes the dialog.
+ */
+export const CloseRequestHidden: Story = {
+    args: {
+        ...defaultArgs,
+        keepOpen: true,
+    },
+    render: args => ({
+        components: {
+            VvDialog,
+            VvButton,
+            MenuPage: {
+                components: { VvDropdown, VvDropdownAction, VvButton },
+                props: { args: Object },
+                template: /* html */ `
+					<div>
+						<vv-dropdown v-bind="args">
+							<vv-button data-testId="trigger" label="Toggle dropdown" />
+							<template #items>
+								<vv-dropdown-action>Create</vv-dropdown-action>
+							</template>
+						</vv-dropdown>
+					</div>
+				`,
+            },
+        },
+        setup() {
+            return { args, open: ref(false), away: ref(false) }
+        },
+        template: /* html */ `
+			<vv-dialog v-model="open" title="Dialog" data-testId="dialog">
+				<vv-button data-testId="toggle" label="Toggle page" @click="away = !away" />
+				<KeepAlive>
+					<menu-page v-if="!away" :args="args" />
+				</KeepAlive>
+			</vv-dialog>
+			<vv-button data-testId="button" label="Open" @click="open = true" />
+		`,
+    }),
+    play: closeRequestHiddenTest,
 }

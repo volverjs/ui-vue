@@ -287,6 +287,11 @@ their own props, and `Shift+Tab` back to the field leaves them closed, as `Esc` 
 your own that opens its dropdown on focus should stay closed while the exposed `restoringFocus` is
 true, as `VvCombobox` with `autoOpen` and the suggestions of `VvInputText` do: after `Esc` or a `Tab`
 out of the dropdown it opened again at once, and with `autofocusFirst` took the focus back into it.
+Back on Android does what `Esc` does, `keepOpen` included, where the browser has `CloseWatcher`
+(Chrome 126, Firefox 149, Safari 27.3): it closes what was opened last, the dropdown before the
+`VvDialog` around it. There, a field in the dropdown that keeps `Esc` for itself has to call
+`preventDefault()` on the `keydown`: `stopPropagation()` alone leaves the key to the browser, which
+closes the dropdown.
 
 Use `top-layer` when the trigger sits inside a panel with its own stacking context (sticky header,
 transformed card), otherwise the menu is painted underneath (`docs/specs/floating-elements.md`).

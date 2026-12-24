@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.0.38]
+
+### Fixed
+
+- Back on Android closes an open `VvDropdown`, and so the list of `VvCombobox`, the suggestions of `VvInputText` and `VvTextarea` and a context menu, as it closes a native select. It acted on what was under the dropdown: it left the page, or closed the `VvDialog` around the field with what was typed in it, which showed most with the `mobile` modifier, where the list covers the screen. It now closes what was opened last, a nested dropdown before the outer one and a dropdown before the dialog around it, `keepOpen` or not, and gives the focus back as `Esc` does; with `keepOpen` the dropdown closes too, as on `Esc`. An open dropdown out of sight, in a closed dialog or in a page kept by a `KeepAlive`, leaves Back to the rest of the page. It goes through the `CloseWatcher` of the browser (Chrome 126, Firefox 149, Safari 27.3) and not through its history; where it is missing nothing changes. `Esc` works as before, with one exception: a listener that calls `stopPropagation()` on its `keydown` and not `preventDefault()` kept the dropdown open, and now the browser closes it. The `CloseRequest` and `CloseRequestHidden` stories of `Dropdown`, `NestedCloseRequest`, and `CloseRequestInDialog` and `CloseRequestInKeepOpenDialog` of `Combobox` send the request of the browser; all fail without the fix.
+
 ## [0.0.37] - 2026-12-23
 
 ### Fixed

@@ -153,6 +153,7 @@
     "useClipboard": true,
     "useClipboardItems": true,
     "useCloned": true,
+    "useCloseRequest": true,
     "useColorMode": true,
     "useComponentFocus": true,
     "useComponentIcon": true,
