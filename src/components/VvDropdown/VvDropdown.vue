@@ -378,6 +378,9 @@ useMutationObserver(
     },
     { childList: true, subtree: true, characterData: true },
 )
+function scrollListToTop() {
+    listEl.value?.scrollTo({ top: 0, behavior: 'instant' })
+}
 // what is typed in a field around the list, a search in the dropdown or the
 // field that opens it, filters the items: the results are read from the first
 useEventListener(
@@ -393,7 +396,7 @@ useEventListener(
                 element => element instanceof Node && element.contains(field),
             )
         ) {
-            listEl.value?.scrollTo({ top: 0, behavior: 'instant' })
+            scrollListToTop()
         }
     },
     { capture: true, passive: true },
@@ -593,6 +596,21 @@ function focusReference() {
     holdRestoringFocus()
     target.focus({ preventScroll: true })
 }
+/** Closes the dropdown: a focus inside it goes back to the reference. */
+function hideAndRestoreFocus() {
+    // an item of the page in a `<slot>` has the focus outside the shadow root
+    const active = activeElementOf(floatingEl.value) ?? document.activeElement
+    const focusInside = !!active && isDrawnInside(active)
+    hide()
+    if (focusInside) {
+        focusReference()
+    }
+}
+// Back on Android closes the dropdown as `Esc` does. A dropdown out of sight,
+// in a closed dialog or in a page kept by a `KeepAlive`, may still be expanded:
+// it has no width, and leaves the request to what is in sight
+const { width } = useElementSize(floatingEl, undefined, { box: 'border-box' })
+useCloseRequest(() => expanded.value && width.value > 0, hideAndRestoreFocus)
 /**
  * The innermost dropdown the key was pressed in. Nested dropdowns all hear
  * the same key on `window`: the outer one moved the focus or clicked the item
@@ -613,29 +631,38 @@ function dropdownOfKey(e: KeyboardEvent) {
         ?? undefined
     )
 }
+/**
+ * Scrolls the list to an item in it as little as it takes. The list alone:
+ * `scrollIntoView` scrolled the page too, after an item of a list that still
+ * slides into place.
+ */
+function scrollListTo(element: Element | null) {
+    const list: HTMLElement | undefined = listEl.value
+    if (!element || !list?.contains(element)) {
+        return
+    }
+    const { top, height } = element.getBoundingClientRect()
+    const sight = list.getBoundingClientRect()
+    // the rects have the `scale` of what is around, as a dialog that opens, and
+    // the scroll does not. `offsetHeight` is rounded, too rough on a long list
+    const scale
+        = sight.height / Number.parseFloat(getComputedStyle(list).height) || 1
+    const above = (top - sight.top) / scale - list.clientTop
+    const below = above + height / scale - list.clientHeight
+    list.scrollTop += Math.min(above, Math.max(0, below))
+}
+/** Focuses an element of the dropdown, and scrolls the list to it. */
+function focusInSight(element: HTMLElement | undefined) {
+    element?.focus({ preventScroll: true })
+    scrollListTo(element ?? null)
+}
 function focusFirst() {
-    nextTick(() => {
-        const focusableElements = getKeyboardFocusableElements(
-            floatingEl.value,
-        )
-        if (focusableElements.length > 0) {
-            focusableElements[0].focus({
-                preventScroll: true,
-            })
-        }
-    })
+    nextTick(() =>
+        focusInSight(getKeyboardFocusableElements(floatingEl.value)[0]),
+    )
 }
 function focusFirstListElement() {
-    nextTick(() => {
-        const focusableElements = getKeyboardFocusableElements(
-            listEl.value,
-        )
-        if (focusableElements.length > 0) {
-            focusableElements[0].focus({
-                preventScroll: true,
-            })
-        }
-    })
+    nextTick(() => focusInSight(getKeyboardFocusableElements(listEl.value)[0]))
 }
 function focusNext() {
     nextTick(() => {
@@ -650,15 +677,10 @@ function focusNext() {
             const activeElementIndex = focusableElements.indexOf(
                 activeElement as HTMLElement,
             )
-            if (activeElementIndex < focusableElements.length - 1) {
-                focusableElements[activeElementIndex + 1].focus({
-                    preventScroll: true,
-                })
-            } else {
-                focusableElements[0].focus({
-                    preventScroll: true,
-                })
-            }
+            focusInSight(
+                focusableElements[activeElementIndex + 1]
+                ?? focusableElements[0],
+            )
         }
     })
 }
@@ -675,15 +697,10 @@ function focusPrev() {
             const activeElementIndex = focusableElements.indexOf(
                 activeElement as HTMLElement,
             )
-            if (activeElementIndex > 0) {
-                focusableElements[activeElementIndex - 1].focus({
-                    preventScroll: true,
-                })
-                return
-            }
-            focusableElements.at(-1)?.focus({
-                preventScroll: true,
-            })
+            focusInSight(
+                focusableElements[activeElementIndex - 1]
+                ?? focusableElements.at(-1),
+            )
         }
     })
 }
@@ -698,6 +715,8 @@ watch(expanded, (newValue) => {
     }
     if (newValue && props.autofocusFirst) {
         focusFirst()
+        // the list has the cap of this opening only once this task is over
+        setTimeout(() => scrollListTo(activeElementOf(floatingEl.value)))
     }
 })
 
@@ -756,12 +775,7 @@ function onAction() {
     ) {
         return
     }
-    const active = activeElementOf(floatingEl.value)
-    const focusInside = !!active && !!floatingEl.value?.contains(active)
-    hide()
-    if (focusInside) {
-        focusReference()
-    }
+    hideAndRestoreFocus()
     onParentAction?.()
 }
 
@@ -962,6 +976,8 @@ const dropdownTransitionHandlers = {
         emit('afterLeave')
     },
     'enter': () => {
+        // on display again, the list has the scroll it was closed with
+        scrollListToTop()
         emit('enter')
     },
     'after-enter': () => {
