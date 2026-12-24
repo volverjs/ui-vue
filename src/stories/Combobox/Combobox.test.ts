@@ -535,19 +535,34 @@ export async function arrowsInLongListTest({ canvasElement }: PlayAttributes) {
     await expectInSight('Option 1')
 }
 
-/** The first option that takes the focus is in sight from the first opening. */
+/**
+ * The first option that takes the focus is in sight from the first opening, and
+ * once the list opens again with less room.
+ */
 export async function autofocusPastDisabledTest({ canvasElement }: PlayAttributes) {
     const element = await within(canvasElement).findByTestId('element')
     const combobox = element.querySelector('[role="combobox"]') as HTMLElement
     const list = element.querySelector('.vv-dropdown__list') as HTMLElement
 
-    await userEvent.click(combobox)
-    await waitFor(() => {
-        expect(list.scrollHeight).toBeGreaterThan(list.clientHeight + 1000)
-        expect(element.querySelector('[class*="enter-active"]')).toBeNull()
-    })
+    const open = async () => {
+        await userEvent.click(combobox)
+        await waitFor(() => {
+            expect(list.scrollHeight).toBeGreaterThan(list.clientHeight + 1000)
+            expect(element.querySelector('[class*="enter-active"]')).toBeNull()
+        })
+    }
+
+    await open()
     await expectFocusInSight(list, 'Option 51')
     await expect(element).toHaveNoViolations()
+
+    const { clientHeight } = list
+    await press('{Escape}')
+    await waitFor(() => expect(list).not.toBeVisible())
+    element.style.marginTop = '200px'
+    await open()
+    await expect(list.clientHeight).toBeLessThan(clientHeight)
+    await expectFocusInSight(list, 'Option 51')
 }
 
 /**

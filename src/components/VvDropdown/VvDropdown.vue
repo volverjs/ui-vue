@@ -715,6 +715,8 @@ watch(expanded, (newValue) => {
     }
     if (newValue && props.autofocusFirst) {
         focusFirst()
+        // the list has the cap of this opening only once this task is over
+        setTimeout(() => scrollListTo(activeElementOf(floatingEl.value)))
     }
 })
 
@@ -979,11 +981,6 @@ const dropdownTransitionHandlers = {
         emit('enter')
     },
     'after-enter': () => {
-        // the first item took the focus before the list had its cap; a list
-        // scrolled in the meantime stays where it is
-        if (!listEl.value?.scrollTop) {
-            scrollListTo(activeElementOf(floatingEl.value))
-        }
         emit('afterExpand')
         emit('afterEnter')
     },
