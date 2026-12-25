@@ -24,6 +24,7 @@ import {
     flipNearViewportBottomTest,
     idClearedTest,
     keyboardNavigationTest,
+    longListNearViewportBottomTest,
     noResizeObserverLoopTest,
     pressOnMobileBackdropTest,
     reopenAfterResizeTest,
@@ -322,6 +323,16 @@ export const FlipNearViewportBottomAbsolute: Story = {
 }
 
 /**
+ * A list too long for either side opens where there is more room, unless a few
+ * items fit below the trigger.
+ */
+export const LongListNearViewportBottom: Story = {
+    ...FlipNearViewportBottom,
+    render: renderFixedTrigger('bottom: 48px', 100),
+    play: longListNearViewportBottomTest,
+}
+
+/**
  * A list with no room on either side opens capped. The container then grows,
  * and the dropdown opens again at the height of its items, above the trigger.
  */
@@ -395,7 +406,7 @@ export const ContentChangesWhileOpen: Story = {
 			<div class="flex gap-sm">
 				<button v-for="value in [6, 10, 40]" :key="value" class="vv-button" @click="count = value">{{ value }} actions</button>
 			</div>
-			<div data-testId="wrapper" style="position: fixed; inset-inline: 16px; bottom: 150px">
+			<div data-testId="wrapper" style="position: fixed; inset-inline: 16px; bottom: 200px">
 				<vv-dropdown v-bind="args">
 					<vv-button data-testId="trigger" label="Toggle dropdown" />
 					<template #items>
@@ -503,7 +514,7 @@ export const ExpandEvents: Story = {
 
 /**
  * An `apply` passed in `size` runs, here to show the room left below the
- * trigger.
+ * trigger and to widen the dropdown, which is placed again at its new width.
  */
 export const SizeApply: Story = {
     args: {
@@ -515,14 +526,21 @@ export const SizeApply: Story = {
             const room = ref('')
             const size = {
                 padding: 10,
-                apply: ({ availableHeight }: { availableHeight: number }) => {
+                apply: ({ availableHeight, elements, rects }: {
+                    availableHeight: number
+                    elements: { floating: HTMLElement }
+                    rects: { floating: { width: number } }
+                }) => {
                     room.value = `${Math.round(availableHeight)}`
+                    elements.floating.style.minWidth = rects.floating.width
+                        ? '320px'
+                        : ''
                 },
             }
             return { args, room, size }
         },
         template: /* html */ `
-			<div style="min-height: 120px">
+			<div style="min-height: 120px; padding-inline: 160px">
 				<vv-dropdown v-bind="args" :size="size">
 					<vv-button data-testId="trigger" label="Toggle dropdown" />
 					<template #items>

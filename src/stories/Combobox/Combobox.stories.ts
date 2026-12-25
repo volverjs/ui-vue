@@ -17,11 +17,13 @@ import {
     closeRequestInDialogTest,
     debouncedSearchTest,
     defaultTest,
+    enterOpensSearchTest,
     enterPastDisabledTest,
     focusAfterChoiceTest,
     focusMovedWhileOpeningTest,
     focusOnHoverTouchTest,
     keyboardTest,
+    lowDialogTest,
     pressInDropdownSlotsTest,
     pressOnMobileBackdropTest,
     scrollbarInDialogTest,
@@ -70,6 +72,17 @@ export const Default: Story = {
 export const Keyboard: Story = {
     ...Default,
     play: keyboardTest,
+}
+
+/** `Enter` opens the list with the focus in the search, and chooses nothing. */
+export const EnterOpensSearch: Story = {
+    ...Default,
+    args: {
+        ...defaultArgs,
+        searchable: true,
+        options: ['Only one'],
+    },
+    play: enterOpensSearchTest,
 }
 
 export const Disabled: Story = {
@@ -649,6 +662,19 @@ function renderInDialog(keepOpen: boolean): Story['render'] {
 			<button class="vv-button" @click="open = true" data-testId="button">Open</button>
 		`,
     })
+}
+
+/**
+ * With no `strategy` the list of a combobox in a dialog is `fixed`: the room
+ * inside a low dialog left it a few pixels high.
+ */
+export const LowDialog: Story = {
+    args: {
+        ...defaultArgs,
+        strategy: undefined,
+    },
+    render: renderInDialog(false),
+    play: lowDialogTest,
 }
 
 /**

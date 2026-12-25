@@ -745,6 +745,10 @@ const slotProps = computed(() => ({
 }))
 
 // keyboard, bound in the template next to the click it mirrors
+
+// the Enter that opens the list is released in the search, which has the focus
+// by then: until a new press, that Enter is no answer to the search
+let isOpeningEnter = false
 function onKeydownInput(e: KeyboardEvent) {
     if ((e.key !== ' ' && e.key !== 'Enter') || props.autoOpen) {
         return
@@ -752,10 +756,19 @@ function onKeydownInput(e: KeyboardEvent) {
     if (!expanded.value && focused.value) {
         e.preventDefault()
         e.stopImmediatePropagation()
+        isOpeningEnter = e.key === 'Enter'
         toggleExpanded()
     }
 }
+function onKeydownEnterInputSearch(e: KeyboardEvent) {
+    if (!e.repeat) {
+        isOpeningEnter = false
+    }
+}
 function onKeyupEnterInputSearch() {
+    if (isOpeningEnter) {
+        return
+    }
     if (filteredOptions.value?.length) {
         if (filteredOptions.value.length === 1) {
             const singleResult = filteredOptions.value[0]
@@ -821,7 +834,8 @@ export default {
                         v-if="propsDefaults.searchable && !disabled" :id="hasSearchId" ref="inputSearchEl"
                         v-model="searchText" aria-autocomplete="list" :aria-controls="hasDropdownId" autocomplete="off"
                         spellcheck="false" type="search" class="vv-dropdown__search"
-                        :placeholder="propsDefaults.searchPlaceholder" @keyup.enter="onKeyupEnterInputSearch"
+                        :placeholder="propsDefaults.searchPlaceholder" @keydown.enter="onKeydownEnterInputSearch"
+                        @keyup.enter="onKeyupEnterInputSearch"
                     >
                 </template>
                 <template #default="{ aria }">
