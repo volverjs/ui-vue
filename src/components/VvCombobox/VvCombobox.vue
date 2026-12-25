@@ -774,10 +774,7 @@ function onKeyupEnterInputSearch() {
             const singleResult = filteredOptions.value[0]
             // If it's a group, select the first option from the group
             if (isGroup(singleResult)) {
-                const groupOptions = getOptionGrouped(singleResult)
-                if (groupOptions.length) {
-                    onInput(groupOptions[0])
-                }
+                onInput(getOptionGrouped(singleResult)[0])
                 return
             }
             onInput(singleResult)
