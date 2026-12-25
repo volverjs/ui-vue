@@ -204,7 +204,8 @@ export async function noResizeObserverLoopTest({
 }: PlayAttributes) {
     const canvas = within(canvasElement)
     const trigger = await canvas.findByTestId('trigger')
-    const dropdown = getDropdown(await canvas.findByTestId('wrapper'))
+    const wrapper = await canvas.findByTestId('wrapper')
+    const dropdown = getDropdown(wrapper)
     const list = getList(dropdown)
 
     // a list taller than the room on either side, opened three times: its cap
@@ -212,6 +213,15 @@ export async function noResizeObserverLoopTest({
     const errors: string[] = []
     const onError = (event: ErrorEvent) => errors.push(event.message)
     globalThis.addEventListener('error', onError)
+    // Safari measures a trigger in motion, as in a dialog that opens, anew at
+    // each read: here it moves a little more at each size of the dropdown
+    let shift = 0
+    const motion = new ResizeObserver(() => {
+        shift = Math.min(shift + 2, 60)
+        // not on the trigger, whose CSS transition would delay it
+        wrapper.style.marginTop = `${shift}px`
+    })
+    motion.observe(dropdown)
     try {
         for (let i = 0; i < 3; i++) {
             await userEvent.click(trigger)
@@ -223,8 +233,10 @@ export async function noResizeObserverLoopTest({
             await waitFor(() => expect(dropdown).not.toBeVisible())
         }
     } finally {
+        motion.disconnect()
         globalThis.removeEventListener('error', onError)
     }
+    await expect(shift).toBeGreaterThan(2)
     await expect(errors).toEqual([])
 }
 

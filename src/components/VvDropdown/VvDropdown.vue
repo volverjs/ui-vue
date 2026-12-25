@@ -385,10 +385,29 @@ watch(
         onCleanup(
             autoUpdate(reference, floating, update, {
                 animationFrame: positioning === Strategy.fixed,
+                // see below
+                elementResize: false,
             }),
         )
     },
     { flush: 'post', immediate: true },
+)
+// placed again a frame after a resize, and not in reply to it as `autoUpdate`
+// does: Safari measures a trigger in motion, as in a dialog that opens, anew at
+// each read, so the reply gave the dropdown one more size, and the browser
+// raised the "ResizeObserver loop" error
+useResizeObserver(
+    () =>
+        // a virtual reference, as the pointer of a context menu, has no size
+        [referenceEl.value, floatingEl.value].filter(
+            el => expanded.value && unrefElement(el) instanceof Element,
+        ),
+    () =>
+        requestAnimationFrame(() => {
+            if (expanded.value) {
+                update()
+            }
+        }),
 )
 // the items change the room the dropdown needs, which a capped dropdown does
 // not show by its own size, so the ResizeObserver does not see it
