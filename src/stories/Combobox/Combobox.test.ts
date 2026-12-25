@@ -155,6 +155,36 @@ export async function keyboardTest({ canvasElement }: PlayAttributes) {
     await expect(combobox).toHaveAttribute('aria-expanded', 'true')
 }
 
+/**
+ * The Enter that opens the list is released in the search, which has the focus
+ * by then: it chooses nothing, and the next one answers the search.
+ */
+export async function enterOpensSearchTest({ canvasElement }: PlayAttributes) {
+    const element = await within(canvasElement).findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const search = () => element.querySelector('input[type="search"]')
+
+    const openWithEnter = async () => {
+        await press('{Enter}')
+        await sleep(200)
+        await expect(combobox).toHaveAttribute('aria-expanded', 'true')
+        await expect(search()).toHaveFocus()
+    }
+
+    combobox.focus()
+    await openWithEnter()
+    await expect(combobox).not.toHaveTextContent('Only one')
+    await expect(element).toHaveNoViolations()
+    await press('{Enter}')
+    await waitFor(() => expect(combobox).toHaveTextContent('Only one'))
+    await waitFor(() => expect(combobox).toHaveFocus())
+    await expect(combobox).toHaveAttribute('aria-expanded', 'false')
+
+    // a choice made again is taken back
+    await openWithEnter()
+    await expect(combobox).toHaveTextContent('Only one')
+}
+
 export async function focusMovedWhileOpeningTest({
     canvasElement,
 }: PlayAttributes) {
@@ -303,6 +333,33 @@ export async function scrollbarInDialogTest({ canvasElement }: PlayAttributes) {
     await expect(combobox).toHaveAttribute('aria-expanded', 'true')
     await expect(search()).toHaveFocus()
     await expect(element).toHaveNoViolations()
+}
+
+/**
+ * In a dialog as low as its field the list is not held in the room under the
+ * field: it goes past the edge of the dialog, as the one of a native select.
+ */
+export async function lowDialogTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const dialog = await canvas.findByTestId('dialog') as HTMLDialogElement
+    await userEvent.click(canvas.getByTestId('button'))
+    const element = within(dialog).getByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const list = element.querySelector('.vv-dropdown__list') as HTMLElement
+    const panel = dialog.querySelector('article') as HTMLElement
+    await waitFor(() => expect(combobox).toBeVisible())
+
+    await userEvent.click(combobox)
+    await waitFor(() => expect(list.clientHeight).toBeGreaterThan(200))
+    await waitFor(() => {
+        const { left, bottom } = list.getBoundingClientRect()
+        expect(bottom).toBeGreaterThan(panel.getBoundingClientRect().bottom)
+        expect(bottom).toBeLessThanOrEqual(document.documentElement.clientHeight)
+        expect(
+            list.contains(document.elementFromPoint(left + 20, bottom - 5)),
+        ).toBe(true)
+    })
+    await expect(dialog).toHaveNoViolations()
 }
 
 /**

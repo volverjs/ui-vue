@@ -67,9 +67,14 @@ const {
 } = useTopLayer(floatingEl, () => props.topLayer)
 
 // an element in the top layer has no offset parent to be positioned against,
-// so the coordinates have to be computed on the viewport
+// so the coordinates have to be computed on the viewport. In a dialog too,
+// unless told otherwise: the panel clips an absolute dropdown, and "size" left
+// it no height under the last field of a dialog
 const hasStrategy = computed(() =>
-    isTopLayer.value ? Strategy.fixed : props.strategy,
+    isTopLayer.value
+        ? Strategy.fixed
+        : (props.strategy
+            ?? (floatingEl.value?.closest('dialog') ? Strategy.fixed : undefined)),
 )
 
 // ref to store the value of css-var "--dropdown-custom-position"
@@ -166,6 +171,18 @@ const triggerWidth: Middleware = {
     },
 }
 
+// a dropdown that fits on neither side stays on the one it is asked for, where
+// it scrolls, so that it does not change side as a search shortens it. With no
+// room there for a few items it goes to the side that has more. "flip" keeps
+// the overflow of each side it tries, the one asked for first, and nothing, in
+// spite of its types, once the dropdown fits
+const MIN_ROOM = 160
+function isTight({ placement, rects, middlewareData }: MiddlewareState) {
+    const length = /^(?:top|bottom)/.test(placement) ? 'height' : 'width'
+    const overflow = middlewareData.flip?.overflows?.[0]?.overflows[0] ?? 0
+    return rects.floating[length] - overflow < MIN_ROOM
+}
+
 const middleware = computed<Middleware[]>(() => {
     const toReturn: Middleware[] = []
 
@@ -205,7 +222,13 @@ const middleware = computed<Middleware[]>(() => {
         toReturn.push(
             resolveMiddleware(
                 props.flip,
-                () => flip({ fallbackStrategy: 'initialPlacement', padding }),
+                () =>
+                    flip(state => ({
+                        padding,
+                        fallbackStrategy: isTight(state)
+                            ? 'bestFit'
+                            : 'initialPlacement',
+                    })),
                 options => flip({ padding, ...(options as FlipOptions) }),
             ),
         )
@@ -362,10 +385,30 @@ watch(
         onCleanup(
             autoUpdate(reference, floating, update, {
                 animationFrame: positioning === Strategy.fixed,
+                // see below
+                elementResize: false,
             }),
         )
     },
     { flush: 'post', immediate: true },
+)
+// placed again a frame after a resize, and not in reply to it as `autoUpdate`
+// does: Safari measures a trigger in motion, as in a dialog that opens, anew at
+// each read, so the reply gave the dropdown one more size, and the browser
+// raised the "ResizeObserver loop" error
+useResizeObserver(
+    () =>
+        // a virtual reference, as the pointer of a context menu, has no size. By
+        // its `nodeType`: this runs on the server too, which has no `Element`
+        [referenceEl.value, floatingEl.value].filter(
+            el => expanded.value && unrefElement(el)?.nodeType,
+        ),
+    () =>
+        requestAnimationFrame(() => {
+            if (expanded.value) {
+                update()
+            }
+        }),
 )
 // the items change the room the dropdown needs, which a capped dropdown does
 // not show by its own size, so the ResizeObserver does not see it

@@ -140,6 +140,33 @@ export async function flipNearViewportBottomTest({
     await expect(dropdown).toHaveNoViolations()
 }
 
+/**
+ * A list too long for either side stays below the trigger while a few items
+ * fit there, and goes above, where there is more room, when they do not.
+ */
+export async function longListNearViewportBottomTest({
+    canvasElement,
+}: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const wrapper = await canvas.findByTestId('wrapper')
+    const trigger = await canvas.findByTestId('trigger')
+    const dropdown = getDropdown(wrapper) as HTMLElement
+    const list = getList(dropdown)
+
+    await userEvent.click(trigger)
+    await waitFor(() => expectAbove(dropdown, trigger))
+    await expect(list.clientHeight).toBeGreaterThan(200)
+    await expect(list.scrollHeight).toBeGreaterThan(list.clientHeight + 1)
+    await expect(dropdown).toHaveNoViolations()
+    await userEvent.click(trigger)
+    await waitFor(() => expect(dropdown).not.toBeVisible())
+
+    wrapper.style.bottom = '200px'
+    await userEvent.click(trigger)
+    await waitFor(() => expectBelow(dropdown, trigger))
+    await expect(list.clientHeight).toBeGreaterThan(160)
+}
+
 export async function reopenAfterResizeTest({
     canvasElement,
 }: PlayAttributes) {
@@ -177,7 +204,8 @@ export async function noResizeObserverLoopTest({
 }: PlayAttributes) {
     const canvas = within(canvasElement)
     const trigger = await canvas.findByTestId('trigger')
-    const dropdown = getDropdown(await canvas.findByTestId('wrapper'))
+    const wrapper = await canvas.findByTestId('wrapper')
+    const dropdown = getDropdown(wrapper)
     const list = getList(dropdown)
 
     // a list taller than the room on either side, opened three times: its cap
@@ -185,6 +213,15 @@ export async function noResizeObserverLoopTest({
     const errors: string[] = []
     const onError = (event: ErrorEvent) => errors.push(event.message)
     globalThis.addEventListener('error', onError)
+    // Safari measures a trigger in motion, as in a dialog that opens, anew at
+    // each read: here it moves a little more at each size of the dropdown
+    let shift = 0
+    const motion = new ResizeObserver(() => {
+        shift = Math.min(shift + 2, 60)
+        // not on the trigger, whose CSS transition would delay it
+        wrapper.style.marginTop = `${shift}px`
+    })
+    motion.observe(dropdown)
     try {
         for (let i = 0; i < 3; i++) {
             await userEvent.click(trigger)
@@ -196,8 +233,10 @@ export async function noResizeObserverLoopTest({
             await waitFor(() => expect(dropdown).not.toBeVisible())
         }
     } finally {
+        motion.disconnect()
         globalThis.removeEventListener('error', onError)
     }
+    await expect(shift).toBeGreaterThan(2)
     await expect(errors).toEqual([])
 }
 
@@ -368,9 +407,12 @@ export async function sizeApplyTest({ canvasElement }: PlayAttributes) {
     const trigger = await canvas.findByTestId('trigger')
     const room = await canvas.findByTestId('room')
 
-    // the "apply" passed in "size" runs along with the one of the dropdown
+    // the "apply" passed in "size" runs along with the one of the dropdown. It
+    // widens the open dropdown, which is placed once more in the same pass
     await userEvent.click(trigger)
     await waitFor(() => expect(room).toHaveTextContent(/^\d+$/))
+    const dropdown = canvasElement.querySelector('.vv-dropdown') as HTMLElement
+    await waitFor(() => expect(dropdown.offsetWidth).toBe(320))
 }
 
 /**

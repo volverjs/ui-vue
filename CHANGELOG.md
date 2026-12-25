@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.0.39] - 2026-12-26
+
+### Fixed
+
+- `Enter` opens a `VvCombobox` with `searchable` and leaves the focus in the search. The key opened the list as it went down and was released in the search, which took it as an answer: the focus went to the first option, and with a single option the list closed again with that option chosen, or taken back if it was chosen already. The search now answers to the next press. The `EnterOpensSearch` story of `Combobox` opens a list of one option; it fails without the fix.
+- A `VvDropdown` in a `<dialog>`, as `VvDialog`, is `fixed` when no `strategy` is set, the list of `VvCombobox` and the suggestions of `VvInputText` and `VvTextarea` included. The panel of the dialog clips an `absolute` one, so `size` capped it to the room under the field inside the panel, which is nothing in a low dialog or under its last field: the list opened a few pixels high, or with no height at all. It now goes past the edge of the panel, as the one of a native select. A `strategy` that is set, `absolute` included, stays as it is. The `LowDialog` story of `Combobox` opens a list in a dialog as low as its field; it fails without the fix.
+- A `VvDropdown` that fits on neither side of its trigger opens where there is more room, when the side asked for has less than 160px. It stayed there with the few pixels it had: a list of 20 options was 15px high in a field at the bottom of the window. With more room than that it stays on the side asked for and scrolls, as before, so that it does not change side while a search shortens it. A `flip` with options of its own follows those. The `LongListNearViewportBottom` story of `Dropdown` opens a long list at the bottom of the window; it fails without the fix.
+- In Safari a `VvDropdown` that opens while its trigger moves, as a `VvCombobox` with `autoOpen` in a `VvDialog`, raises no `ResizeObserver loop completed with undelivered notifications` error. Safari measures an element in motion anew at each read, so the dropdown, placed again in reply to its own resize, changed size once more, up to a dozen times in an opening. It is now placed a frame after the resize. The `NoResizeObserverLoop` story of `Dropdown` moves the trigger at each resize; it fails without the fix.
+
 ## [0.0.38] - 2026-12-24
 
 ### Fixed

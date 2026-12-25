@@ -385,7 +385,8 @@ export const DropdownProps = {
             || Object.values(Placement).includes(value),
     },
     /**
-     * Dropdown strategy
+     * Dropdown strategy: `absolute` if not set, or `fixed` in a `<dialog>`,
+     * whose panel clips an absolute dropdown
      */
     strategy: {
         type: String as PropType<`${Strategy}`>,
