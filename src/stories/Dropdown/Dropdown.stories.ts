@@ -366,7 +366,7 @@ export const ReopenAfterResize: Story = {
 
 /**
  * A list taller than the room on either side opens capped, with no
- * ResizeObserver loop error.
+ * ResizeObserver loop error, even with its trigger in motion.
  */
 export const NoResizeObserverLoop: Story = {
     args: {
