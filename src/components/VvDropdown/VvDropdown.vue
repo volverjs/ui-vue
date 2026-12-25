@@ -398,9 +398,10 @@ watch(
 // raised the "ResizeObserver loop" error
 useResizeObserver(
     () =>
-        // a virtual reference, as the pointer of a context menu, has no size
+        // a virtual reference, as the pointer of a context menu, has no size. By
+        // its `nodeType`: this runs on the server too, which has no `Element`
         [referenceEl.value, floatingEl.value].filter(
-            el => expanded.value && unrefElement(el) instanceof Element,
+            el => expanded.value && unrefElement(el)?.nodeType,
         ),
     () =>
         requestAnimationFrame(() => {
