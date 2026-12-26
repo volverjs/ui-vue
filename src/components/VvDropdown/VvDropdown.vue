@@ -70,12 +70,13 @@ const {
 // so the coordinates have to be computed on the viewport. In a dialog too,
 // unless told otherwise: the panel clips an absolute dropdown, and "size" left
 // it no height under the last field of a dialog
-const hasStrategy = computed(() =>
-    isTopLayer.value
-        ? Strategy.fixed
-        : (props.strategy
-            ?? (floatingEl.value?.closest('dialog') ? Strategy.fixed : undefined)),
-)
+const hasStrategy = computed(() => {
+    if (isTopLayer.value) {
+        return Strategy.fixed
+    }
+    return props.strategy
+        ?? (floatingEl.value?.closest('dialog') ? Strategy.fixed : undefined)
+})
 
 // ref to store the value of css-var "--dropdown-custom-position"
 const hasCustomPosition = ref(false)
