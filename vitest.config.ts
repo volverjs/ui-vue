@@ -63,6 +63,14 @@ export default defineConfig({
                     setupFiles: ['.storybook/vitest.setup.ts'],
                 },
             },
+            {
+                extends: true,
+                root: __dirname,
+                test: {
+                    name: 'ssr',
+                    include: ['src/test/ssr.test.ts'],
+                },
+            },
         ],
     },
 })

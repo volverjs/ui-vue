@@ -21,6 +21,8 @@ Run all of them before a commit, and report a skipped one as skipped:
    here and fails in CI.
 3. `pnpm test-storybook`. Every story with a `play` function is a test, run
    in Chromium. A folder alone: `pnpm test-storybook src/stories/Dialog`.
+   It also runs `src/test/ssr.test.ts`, the rendering on the server, in Node.
+   That alone: `pnpm test-storybook --project ssr`.
 4. `pnpm build`. Its last step, `scripts/declarations.js`, compiles the
    published declarations of every entry point the way an application would,
    with `skipLibCheck` off, and fails on any error in them.
