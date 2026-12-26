@@ -21,7 +21,7 @@ it.each([
 
 it('renders a VvCombobox', async () => {
     const html = await renderToString(
-        createSSRApp(VvCombobox, { options: ['Option 1'], autoOpen: true }),
+        createSSRApp(VvCombobox, { name: 'combobox', options: ['Option 1'] }),
     )
     expect(html).toContain('role="combobox"')
 })
