@@ -452,6 +452,8 @@ function onStepDown() {
 const isSearch = computed(() => props.type === INPUT_TYPES.SEARCH)
 function onClear() {
     localModelValue.value = ''
+    // the button goes with the text, and the focus on it would go with it
+    focused.value = true
     emit('clear')
 }
 

@@ -1006,6 +1006,35 @@ export async function focusOnHoverTouchTest({ canvasElement }: PlayAttributes) {
 }
 
 /**
+ * The clear action goes with the value, and leaves no room beside the field. The
+ * focus on it goes to the field, where the list stays closed with `autoOpen`.
+ */
+export async function clearActionTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const element = await canvas.findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const wrapper = element.querySelector('.vv-select__wrapper') as HTMLElement
+    const action = () =>
+        element.querySelector<HTMLElement>('.vv-select__action')
+    const roomBesideField = () =>
+        wrapper.getBoundingClientRect().right
+        - combobox.getBoundingClientRect().right
+
+    await expect(action()).toBeEnabled()
+    await expect(roomBesideField()).toBeGreaterThan(10)
+
+    await userEvent.click(action() as HTMLElement)
+    await waitFor(() => expect(action()).toBeNull())
+    await expect(canvas.getByTestId('value')).toHaveTextContent('')
+    await expect(roomBesideField()).toBeLessThan(2)
+    await expect(combobox).toHaveFocus()
+    await sleep(100)
+    await expect(combobox).toHaveAttribute('aria-expanded', 'false')
+
+    await inBothThemes(() => expect(element).toHaveNoViolations())
+}
+
+/**
  * The clear action empties a search the consumer holds, and tells it through
  * the deprecated `change:search` as well as `update:search`.
  */

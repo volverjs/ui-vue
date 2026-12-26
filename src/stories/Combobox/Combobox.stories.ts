@@ -12,6 +12,7 @@ import {
     arrowsInLongListTest,
     autofocusPastDisabledTest,
     autoOpenEscapeTest,
+    clearActionTest,
     clearAndRetypeTest,
     clearSearchTest,
     closeRequestInDialogTest,
@@ -212,6 +213,29 @@ export const DebouncedSearch: Story = {
 export const FocusMovedWhileOpening: Story = {
     ...Searchable,
     play: focusMovedWhileOpeningTest,
+}
+
+/**
+ * The clear action is there while there is a value to clear. A click on it gives
+ * the focus back to the field, and does not open the list with `autoOpen`.
+ */
+export const ClearAction: Story = {
+    args: {
+        ...defaultArgs,
+        autoOpen: true,
+        showClearAction: true,
+    },
+    render: args => ({
+        components: { VvCombobox },
+        setup() {
+            return { args, inputValue: ref('Option 1') }
+        },
+        template: /* html */ `
+			<vv-combobox v-bind="args" v-model="inputValue" data-testId="element" />
+			<div>Value: <span data-testId="value">{{ inputValue }}</span></div>
+		`,
+    }),
+    play: clearActionTest,
 }
 
 /**

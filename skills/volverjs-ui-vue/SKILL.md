@@ -82,7 +82,7 @@ Most components spread these objects from `src/props/index.ts`. Learn the exact 
 | State | `disabled`, `readonly`, `required`, `loading`, `loadingLabel` | |
 | Icon | `icon`, `iconPosition` | the values depend on the component. VvInputText, VvTextarea, VvSelect, VvCombobox, VvInputFile: `before` (default) or `after`, enum `Position`. VvButton redefines it: `left` (default), `right`, `top` or `bottom`, enum `Side`. A value from the other set warns, and on a field it hides the icon. VvAlert takes the prop and ignores it |
 | Floating label | `floating` | not `floatingLabel` |
-| Clear action | `showClearAction`, `iconClear`, `labelClear` | not `clearable` |
+| Clear action | `showClearAction`, `iconClear`, `labelClear` | not `clearable`. The button is in the page only while there is a value to clear, as the one of a VvInputText with `type="search"`, which needs no `showClearAction`; a click on it gives the focus back to the field |
 | Count | `count` = `true`, `'limit'` or `'countdown'` | with `maxlength` |
 | Debounce | `debounce` (ms) | input, textarea, range |
 | Persistence | `storageKey`, `storageType` (`'local'` or `'session'`) | VvInputText and VvTextarea keep the history of their suggestions under the key, VvAccordionGroup its open items; no key, no history. A key changed while mounted keeps the value already stored under it, or else starts from the value of the previous key, and leaves the item of the previous key in the storage. A change of `storageType` alone moves the key to the other storage. Components on the same key, in the page or in other tabs, follow each other's writes |
