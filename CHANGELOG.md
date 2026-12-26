@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.0.40]
+
+### Fixed
+
+- A press on the heading of a group in a `VvCombobox` leaves the focus in the search. The heading took it, and what was typed next was lost. In a `VvDropdown` with a `VvDropdownOptgroup` the focus goes back to the item, and the arrows go on from there, unless a control in the slot of the heading took it or sent it elsewhere. The heading has no `tabindex` any more, which its `role="presentation"` does not allow, so a list with groups passes the checks of axe: it failed `aria-required-children` and `presentation-role-conflict`. The `EnterOnOneGroup` story of `Combobox`, and `PressOnOptgroup` and `PressOnOptgroupInShadowRoot` of `Dropdown`, press a heading; all fail without the fix.
+
 ## [0.0.39] - 2026-12-26
 
 ### Fixed

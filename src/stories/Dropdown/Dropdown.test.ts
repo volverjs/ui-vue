@@ -587,6 +587,79 @@ export async function enterOnItemInShadowRootTest({
 }
 
 /**
+ * A press that takes the focus out of `item`, as the browsers do on a disabled
+ * button, with no `mousedown`, or on a text. User-event does not on the first,
+ * nor in a shadow root.
+ */
+function pressAndBlur(target: HTMLElement, item: HTMLElement) {
+    target.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true, composed: true }),
+    )
+    item.blur()
+}
+
+/**
+ * A press on the heading of a group gives the focus back to the item, and the
+ * arrows go on from there. A control in the heading takes it, or sends it out of
+ * the dropdown, and a disabled one does not.
+ */
+export async function pressOnOptgroupTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const trigger = await canvas.findByTestId('trigger')
+    await userEvent.click(trigger)
+    const control = canvas.getByTestId('control')
+    const item = (name: string) => canvas.getByRole('menuitem', { name })
+    await waitFor(() => expect(control).toHaveFocus())
+    await expect(
+        canvasElement.querySelector('.vv-dropdown'),
+    ).toHaveNoViolations()
+    await press('{ArrowDown}')
+    await waitFor(() => expect(item('First')).toHaveFocus())
+
+    await userEvent.click(canvas.getByTestId('heading'))
+    await waitFor(() => expect(item('First')).toHaveFocus())
+    await press('{ArrowDown}')
+    await waitFor(() => expect(item('Second')).toHaveFocus())
+
+    pressAndBlur(canvas.getByTestId('disabled'), item('Second'))
+    await waitFor(() => expect(item('Second')).toHaveFocus())
+
+    await userEvent.click(control)
+    await sleep(100)
+    await expect(control).toHaveFocus()
+
+    control.addEventListener('mousedown', (e) => {
+        e.preventDefault()
+        trigger.focus()
+    })
+    await userEvent.click(control)
+    await sleep(100)
+    await expect(trigger).toHaveFocus()
+}
+
+/**
+ * An item of the page in a `<slot>` has the focus outside the shadow root of
+ * the heading, and gets it back too.
+ */
+export async function pressOnOptgroupInShadowRootTest({
+    canvasElement,
+}: PlayAttributes) {
+    const host = await within(canvasElement).findByTestId('host')
+    const find = (id: string) =>
+        host.shadowRoot?.querySelector(`[data-testid="${id}"]`) as HTMLElement
+    await waitFor(() => expect(find('trigger')).toBeTruthy())
+    const slotted = within(host).getByTestId('slotted')
+    await userEvent.click(find('trigger'))
+    await waitFor(() => expect(slotted).toBeVisible())
+    await expect(host).toHaveNoViolations()
+
+    slotted.focus()
+    await expect(slotted).toHaveFocus()
+    pressAndBlur(find('heading'), slotted)
+    await waitFor(() => expect(slotted).toHaveFocus())
+}
+
+/**
  * A click on an action runs it once, closes the dropdown and gives the focus
  * back to the trigger; with `keepOpen` the dropdown stays open.
  */
