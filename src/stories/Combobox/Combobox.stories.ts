@@ -12,6 +12,7 @@ import {
     arrowsInLongListTest,
     autofocusPastDisabledTest,
     autoOpenEscapeTest,
+    clearActionInOpenListTest,
     clearActionTest,
     clearAndRetypeTest,
     clearSearchTest,
@@ -236,6 +237,20 @@ export const ClearAction: Story = {
 		`,
     }),
     play: clearActionTest,
+}
+
+/**
+ * A click on the clear action with the list open leaves it open, with the focus
+ * in the search.
+ */
+export const ClearActionInOpenList: Story = {
+    ...ClearAction,
+    args: {
+        ...defaultArgs,
+        searchable: true,
+        showClearAction: true,
+    },
+    play: clearActionInOpenListTest,
 }
 
 /**

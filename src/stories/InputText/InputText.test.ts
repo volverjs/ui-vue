@@ -233,6 +233,24 @@ export async function debouncedTest({ canvasElement }: PlayAttributes) {
     await expect(value.innerHTML).toEqual('Lorem ipsum')
 }
 
+export async function debouncedClearTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const element = await canvas.findByTestId('element')
+    const value = await canvas.findByTestId('value')
+    const input = element.getElementsByTagName('input')[0]
+    const action = () =>
+        element.querySelector<HTMLElement>('.vv-input-text__action')
+
+    await userEvent.type(input, 'Lorem')
+    await waitFor(() => expect(value).toHaveTextContent('Lorem'))
+
+    await userEvent.click(action() as HTMLElement)
+    await userEvent.keyboard('ipsum')
+    await sleep(400)
+    await expect(input).toHaveValue('ipsum')
+    await expect(value).toHaveTextContent(/^ipsum$/)
+}
+
 export async function debouncedSuggestionTest({
     canvasElement,
     args,

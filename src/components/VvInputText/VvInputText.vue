@@ -452,6 +452,9 @@ function onStepDown() {
 const isSearch = computed(() => props.type === INPUT_TYPES.SEARCH)
 function onClear() {
     localModelValue.value = ''
+    // past the `debounce`, or the field kept the text until then, and what was
+    // typed next was added to it
+    flushModelValue()
     // the button goes with the text, and the focus on it would go with it
     focused.value = true
     emit('clear')

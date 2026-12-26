@@ -1035,6 +1035,37 @@ export async function clearActionTest({ canvasElement }: PlayAttributes) {
 }
 
 /**
+ * With the list open the focus stays in the search, so the list stays open and
+ * what is typed next filters it.
+ */
+export async function clearActionInOpenListTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const element = await canvas.findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const search = () =>
+        element.querySelector<HTMLInputElement>('input[type="search"]')
+    const options = () => element.querySelectorAll('[role="option"]')
+
+    await userEvent.click(combobox)
+    await waitFor(() => expect(search()).toHaveFocus())
+    await userEvent.keyboard('Opti')
+
+    await userEvent.click(
+        element.querySelector('.vv-select__action') as HTMLElement,
+    )
+    await sleep(100)
+    await expect(canvas.getByTestId('value')).toHaveTextContent('')
+    await expect(search()).toHaveValue('')
+    await expect(search()).toHaveFocus()
+    await expect(combobox).toHaveAttribute('aria-expanded', 'true')
+
+    await userEvent.keyboard('Option 12')
+    await waitFor(() => expect(options()).toHaveLength(1))
+
+    await inBothThemes(() => expect(element).toHaveNoViolations())
+}
+
+/**
  * The clear action empties a search the consumer holds, and tells it through
  * the deprecated `change:search` as well as `update:search`.
  */

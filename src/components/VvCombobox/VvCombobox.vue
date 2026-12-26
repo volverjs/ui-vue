@@ -626,16 +626,17 @@ function onInput(option: string | Option) {
  * field when `autoselectFirst` chooses an option that arrived late.
  */
 function focusAfterChoice() {
-    const field = inputEl.value
+    if (expanded.value && isFocusInList()) {
+        focusField()
+    }
+}
+
+function isFocusInList() {
     // the floating element of the dropdown, a child of the wrapper
     const list = wrapperEl.value?.querySelector(':scope > .vv-dropdown')
     // inside a shadow root `document.activeElement` is the host
-    const root = field?.getRootNode() as Document | ShadowRoot | undefined
-    const active = root?.activeElement
-    if (!expanded.value || !active || !list?.contains(active)) {
-        return
-    }
-    focusField()
+    const root = list?.getRootNode() as Document | ShadowRoot | undefined
+    return Boolean(root?.activeElement && list?.contains(root.activeElement))
 }
 
 /**
@@ -662,8 +663,12 @@ function onClear() {
         // DEPRECATED: Must be removed in the future
         emit('change:search', '')
     }
-    // the button goes with the value, and the focus on it would go with it
-    focusField()
+    // the button goes with the value, and the focus on it would go with it. In
+    // an open list the focus stays where it is: what is typed next still goes
+    // to the search
+    if (!isFocusInList()) {
+        focusField()
+    }
     emit('clear')
 }
 
@@ -929,9 +934,10 @@ export default {
                             class="vv-select__icon vv-select__icon-after"
                         />
                     </div>
+                    <!-- a press on it leaves the focus in the open list, which closed -->
                     <VvInputClearAction
                         v-if="isUnselectable && isDirty && propsDefaults.showClearAction" input-type="select"
-                        :label="labelClear" :icon="iconClear" @clear="onClear"
+                        :label="labelClear" :icon="iconClear" @mousedown.prevent @clear="onClear"
                     />
                     <div v-if="$slots.after" class="vv-select__input-after">
                         <!-- @slot Slot after input -->
