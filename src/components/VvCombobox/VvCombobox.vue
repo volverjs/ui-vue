@@ -626,17 +626,21 @@ function onInput(option: string | Option) {
  * field when `autoselectFirst` chooses an option that arrived late.
  */
 function focusAfterChoice() {
-    if (expanded.value && isFocusInList()) {
+    if (expanded.value && getFocusInList()) {
         focusField()
     }
 }
 
-function isFocusInList() {
+/**
+ * The element of the list that has the focus.
+ */
+function getFocusInList() {
     // the floating element of the dropdown, a child of the wrapper
     const list = wrapperEl.value?.querySelector(':scope > .vv-dropdown')
     // inside a shadow root `document.activeElement` is the host
     const root = list?.getRootNode() as Document | ShadowRoot | undefined
-    return Boolean(root?.activeElement && list?.contains(root.activeElement))
+    const active = root?.activeElement
+    return active && list?.contains(active) ? active : undefined
 }
 
 /**
@@ -663,13 +667,43 @@ function onClear() {
         // DEPRECATED: Must be removed in the future
         emit('change:search', '')
     }
-    // the button goes with the value, and the focus on it would go with it. In
-    // an open list the focus stays where it is: what is typed next still goes
-    // to the search
-    if (!isFocusInList()) {
+    focusAfterClear()
+    emit('clear')
+}
+
+/**
+ * The button goes with the value, and the focus on it would go with it: it goes
+ * to the field. In an open list it goes from an option to the search, which the
+ * clear has emptied. With no search it stays on the option, unless that goes
+ * with the value too, as the one of a value that is not among the options.
+ */
+function focusAfterClear() {
+    const active = getFocusInList()
+    if (!active) {
+        focusField()
+        return
+    }
+    const option = active.closest('[role="option"]')
+    if (!option) {
+        return
+    }
+    if (inputSearchEl.value) {
+        inputSearchEl.value.focus({ preventScroll: true })
+        return
+    }
+    // the values that are not among the options are the last ones drawn
+    const listed = props.options.length + addedOptions.value.size
+    const drawn = [
+        ...option.closest('.vv-dropdown')?.querySelectorAll('[role="option"]') ?? [],
+    ]
+    if (drawn.indexOf(option) < drawn.length - (hasOptions.value.length - listed)) {
+        return
+    }
+    if (hasPlainOptions.value.some(item => !isOptionDisabled(item))) {
+        dropdownEl.value?.focusFirstListElement()
+    } else {
         focusField()
     }
-    emit('clear')
 }
 
 /**

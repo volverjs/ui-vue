@@ -1059,8 +1059,61 @@ export async function clearActionInOpenListTest({ canvasElement }: PlayAttribute
     await expect(search()).toHaveFocus()
     await expect(combobox).toHaveAttribute('aria-expanded', 'true')
 
+    // from an option the focus goes to the search
+    await userEvent.click(options()[2])
+    await waitFor(() => expect(combobox).toHaveAttribute('aria-expanded', 'false'))
+    await userEvent.click(combobox)
+    await waitFor(() => expect(search()).toHaveFocus())
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}')
+    await waitFor(() => expect(search()).not.toHaveFocus())
+    await userEvent.click(
+        element.querySelector('.vv-select__action') as HTMLElement,
+    )
+    await expect(search()).toHaveFocus()
+
     await userEvent.keyboard('Option 12')
     await waitFor(() => expect(options()).toHaveLength(1))
+
+    await inBothThemes(() => expect(element).toHaveNoViolations())
+}
+
+/**
+ * The focus on the option of a value that is not among the options goes to the
+ * first one, where the arrows go on.
+ */
+export async function clearActionOnUnlistedOptionTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const element = await canvas.findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const options = () => [
+        ...element.querySelectorAll<HTMLElement>('[role="option"]'),
+    ]
+
+    await userEvent.click(combobox)
+    await waitFor(() => expect(options()[0]).toHaveFocus())
+    await expect(options()).toHaveLength(3)
+    options()[2].focus()
+
+    await userEvent.click(
+        element.querySelector('.vv-select__action') as HTMLElement,
+    )
+    await waitFor(() => expect(options()).toHaveLength(2))
+    await waitFor(() => expect(options()[0]).toHaveFocus())
+    await userEvent.keyboard('{ArrowDown}')
+    await waitFor(() => expect(options()[1]).toHaveFocus())
+    await expect(combobox).toHaveAttribute('aria-expanded', 'true')
+
+    // on an option that stays, so does the focus
+    options()[1].click()
+    await waitFor(() => expect(combobox).toHaveAttribute('aria-expanded', 'false'))
+    await userEvent.click(combobox)
+    await waitFor(() => expect(options()[0]).toHaveFocus())
+    options()[1].focus()
+    await userEvent.click(
+        element.querySelector('.vv-select__action') as HTMLElement,
+    )
+    await sleep(100)
+    await expect(options()[1]).toHaveFocus()
 
     await inBothThemes(() => expect(element).toHaveNoViolations())
 }

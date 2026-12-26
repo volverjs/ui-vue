@@ -249,6 +249,8 @@ export async function debouncedClearTest({ canvasElement }: PlayAttributes) {
     await sleep(400)
     await expect(input).toHaveValue('ipsum')
     await expect(value).toHaveTextContent(/^ipsum$/)
+
+    await inBothThemes(() => expect(element).toHaveNoViolations())
 }
 
 export async function debouncedSuggestionTest({

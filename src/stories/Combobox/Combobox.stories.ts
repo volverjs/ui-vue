@@ -13,6 +13,7 @@ import {
     autofocusPastDisabledTest,
     autoOpenEscapeTest,
     clearActionInOpenListTest,
+    clearActionOnUnlistedOptionTest,
     clearActionTest,
     clearAndRetypeTest,
     clearSearchTest,
@@ -251,6 +252,20 @@ export const ClearActionInOpenList: Story = {
         showClearAction: true,
     },
     play: clearActionInOpenListTest,
+}
+
+/**
+ * The option of a value that is not among the options goes with the value: the
+ * focus on it goes to the first one.
+ */
+export const ClearActionOnUnlistedOption: Story = {
+    ...ClearAction,
+    args: {
+        ...defaultArgs,
+        options: ['Option 2', 'Option 3'],
+        showClearAction: true,
+    },
+    play: clearActionOnUnlistedOptionTest,
 }
 
 /**
