@@ -167,6 +167,8 @@ function onClear() {
     } else {
         localModelValue.value = undefined
     }
+    // the button goes with the value, and the focus on it would go with it
+    focused.value = true
     emit('clear')
 }
 
@@ -257,11 +259,10 @@ export default {
                 <VvIcon v-if="hasIconAfter" v-bind="hasIconAfter" class="vv-select__icon vv-select__icon-after" />
             </div>
             <VvInputClearAction
-                v-if="isUnselectable && propsDefaults.showClearAction"
+                v-if="isUnselectable && isDirty && propsDefaults.showClearAction"
                 input-type="select"
                 :label="labelClear"
                 :icon="iconClear"
-                :disabled="!isDirty"
                 @clear="onClear"
             />
             <div v-if="$slots.after" class="vv-select__input-after">

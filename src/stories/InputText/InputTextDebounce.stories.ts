@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import VvInputText from '@/components/VvInputText/VvInputText.vue'
 import { argTypes, defaultArgs } from './InputText.settings'
 import {
+    debouncedClearTest,
     debouncedSuggestionTest,
     debouncedTest,
     syncUpdateTest,
@@ -64,6 +65,19 @@ export const Debounced: Story = {
 		`,
     }),
     play: debouncedTest,
+}
+
+/**
+ * The clear action of a search empties the model at once, so what is typed next
+ * within the `debounce` starts from an empty field.
+ */
+export const DebouncedClear: Story = {
+    ...Debounced,
+    args: {
+        ...Debounced.args,
+        type: 'search',
+    },
+    play: debouncedClearTest,
 }
 
 /**

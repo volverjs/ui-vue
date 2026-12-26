@@ -5,6 +5,7 @@ import { INPUT_TYPES } from '@/components/VvInputText'
 import { expect } from '@/test/expect'
 import { tab } from '@/test/keyboard'
 import { sleep } from '@/test/sleep'
+import { inBothThemes } from '@/test/theme'
 import { invalidPropWarnings } from '@/test/warnings'
 
 function valueByType(type: InputType, mask?: string, id?: string) {
@@ -50,6 +51,27 @@ function valueByType(type: InputType, mask?: string, id?: string) {
         case INPUT_TYPES.WEEK:
             return { toType: undefined }
     }
+}
+
+/** The clear action of a search comes and goes with the text. */
+export async function searchClearTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const element = await canvas.findByTestId('element')
+    const input = element.getElementsByTagName('input')[0]
+    const action = () =>
+        element.querySelector<HTMLElement>('.vv-input-text__action')
+
+    await expect(action()).toBeNull()
+    await userEvent.type(input, 'Lorem')
+    await waitFor(() => expect(action()).toBeEnabled())
+
+    await userEvent.click(action() as HTMLElement)
+    await waitFor(() => expect(action()).toBeNull())
+    await expect(input).toHaveValue('')
+    await expect(canvas.getByTestId('value')).toHaveTextContent('')
+    await expect(input).toHaveFocus()
+
+    await inBothThemes(() => expect(element).toHaveNoViolations())
 }
 
 export async function checkNullTest({ canvasElement }: PlayAttributes) {
@@ -209,6 +231,26 @@ export async function debouncedTest({ canvasElement }: PlayAttributes) {
     outside.focus()
     await sleep(50)
     await expect(value.innerHTML).toEqual('Lorem ipsum')
+}
+
+export async function debouncedClearTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const element = await canvas.findByTestId('element')
+    const value = await canvas.findByTestId('value')
+    const input = element.getElementsByTagName('input')[0]
+    const action = () =>
+        element.querySelector<HTMLElement>('.vv-input-text__action')
+
+    await userEvent.type(input, 'Lorem')
+    await waitFor(() => expect(value).toHaveTextContent('Lorem'))
+
+    await userEvent.click(action() as HTMLElement)
+    await userEvent.keyboard('ipsum')
+    await sleep(400)
+    await expect(input).toHaveValue('ipsum')
+    await expect(value).toHaveTextContent(/^ipsum$/)
+
+    await inBothThemes(() => expect(element).toHaveNoViolations())
 }
 
 export async function debouncedSuggestionTest({

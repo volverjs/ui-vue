@@ -12,6 +12,10 @@ import {
     arrowsInLongListTest,
     autofocusPastDisabledTest,
     autoOpenEscapeTest,
+    clearActionInOpenListTest,
+    clearActionListenerTest,
+    clearActionOnUnlistedOptionTest,
+    clearActionTest,
     clearAndRetypeTest,
     clearSearchTest,
     closeRequestInDialogTest,
@@ -212,6 +216,82 @@ export const DebouncedSearch: Story = {
 export const FocusMovedWhileOpening: Story = {
     ...Searchable,
     play: focusMovedWhileOpeningTest,
+}
+
+/**
+ * The clear action is there while there is a value to clear. A click on it gives
+ * the focus back to the field, and does not open the list with `autoOpen`.
+ */
+export const ClearAction: Story = {
+    args: {
+        ...defaultArgs,
+        autoOpen: true,
+        showClearAction: true,
+    },
+    render: args => ({
+        components: { VvCombobox },
+        setup() {
+            return { args, inputValue: ref('Option 1') }
+        },
+        template: /* html */ `
+			<vv-combobox v-bind="args" v-model="inputValue" data-testId="element" />
+			<div>Value: <span data-testId="value">{{ inputValue }}</span></div>
+		`,
+    }),
+    play: clearActionTest,
+}
+
+/**
+ * A click on the clear action with the list open leaves it open, with the focus
+ * in the search.
+ */
+export const ClearActionInOpenList: Story = {
+    ...ClearAction,
+    args: {
+        ...defaultArgs,
+        searchable: true,
+        showClearAction: true,
+    },
+    play: clearActionInOpenListTest,
+}
+
+/**
+ * The option of a value that is not among the options goes with the value: the
+ * focus on it goes to the first one.
+ */
+export const ClearActionOnUnlistedOption: Story = {
+    ...ClearAction,
+    args: {
+        ...defaultArgs,
+        options: ['Option 2', 'Option 3'],
+        showClearAction: true,
+    },
+    play: clearActionOnUnlistedOptionTest,
+}
+
+/**
+ * An application that moves the focus on `clear` keeps it where it moved it,
+ * when the option that had it goes with the value too.
+ */
+export const ClearActionListener: Story = {
+    args: {
+        ...defaultArgs,
+        options: ['Option 2', 'Option 3'],
+        keepOpen: true,
+        showClearAction: true,
+    },
+    render: args => ({
+        components: { VvCombobox },
+        setup() {
+            const next = ref<HTMLInputElement>()
+            return { args, inputValue: ref('Option 1'), next }
+        },
+        template: /* html */ `
+			<vv-combobox v-bind="args" v-model="inputValue" data-testId="element" @clear="next.focus()" />
+			<input ref="next" aria-label="Next" data-testId="next">
+		`,
+    }),
+    play: clearActionListenerTest,
 }
 
 /**
