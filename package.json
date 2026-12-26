@@ -487,7 +487,6 @@
     "@volverjs/style": "0.1.40",
     "@vue/compiler-sfc": "^3.5.47",
     "@vue/eslint-config-typescript": "^14.9.0",
-    "@vue/test-utils": "^2.6.0",
     "@vue/tsconfig": "^0.9.1",
     "@vueless/storybook-dark-mode": "^10.0.8",
     "@vueuse/core": "^15.1.0",
