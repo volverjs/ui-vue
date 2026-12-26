@@ -1119,6 +1119,30 @@ export async function clearActionOnUnlistedOptionTest({ canvasElement }: PlayAtt
 }
 
 /**
+ * The focus an application moves on `clear` is not taken back to the list.
+ */
+export async function clearActionListenerTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const element = await canvas.findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const options = () => [
+        ...element.querySelectorAll<HTMLElement>('[role="option"]'),
+    ]
+
+    await userEvent.click(combobox)
+    await waitFor(() => expect(options()[0]).toHaveFocus())
+    options()[2].focus()
+    await userEvent.click(
+        element.querySelector('.vv-select__action') as HTMLElement,
+    )
+    await waitFor(() => expect(options()).toHaveLength(2))
+    await sleep(100)
+    await expect(canvas.getByTestId('next')).toHaveFocus()
+
+    await inBothThemes(() => expect(element).toHaveNoViolations())
+}
+
+/**
  * The clear action empties a search the consumer holds, and tells it through
  * the deprecated `change:search` as well as `update:search`.
  */

@@ -13,6 +13,7 @@ import {
     autofocusPastDisabledTest,
     autoOpenEscapeTest,
     clearActionInOpenListTest,
+    clearActionListenerTest,
     clearActionOnUnlistedOptionTest,
     clearActionTest,
     clearAndRetypeTest,
@@ -266,6 +267,31 @@ export const ClearActionOnUnlistedOption: Story = {
         showClearAction: true,
     },
     play: clearActionOnUnlistedOptionTest,
+}
+
+/**
+ * An application that moves the focus on `clear` keeps it where it moved it,
+ * when the option that had it goes with the value too.
+ */
+export const ClearActionListener: Story = {
+    args: {
+        ...defaultArgs,
+        options: ['Option 2', 'Option 3'],
+        keepOpen: true,
+        showClearAction: true,
+    },
+    render: args => ({
+        components: { VvCombobox },
+        setup() {
+            const next = ref<HTMLInputElement>()
+            return { args, inputValue: ref('Option 1'), next }
+        },
+        template: /* html */ `
+			<vv-combobox v-bind="args" v-model="inputValue" data-testId="element" @clear="next.focus()" />
+			<input ref="next" aria-label="Next" data-testId="next">
+		`,
+    }),
+    play: clearActionListenerTest,
 }
 
 /**

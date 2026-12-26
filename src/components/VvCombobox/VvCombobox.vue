@@ -672,10 +672,14 @@ function onClear() {
 }
 
 /**
+ * The option that had the focus on a clear, until the list is drawn again.
+ */
+let clearedOption: Element | undefined
+
+/**
  * The button goes with the value, and the focus on it would go with it: it goes
  * to the field. In an open list it goes from an option to the search, which the
- * clear has emptied. With no search it stays on the option, unless that goes
- * with the value too, as the one of a value that is not among the options.
+ * clear has emptied, and with no search it stays on the option.
  */
 function focusAfterClear() {
     const active = getFocusInList()
@@ -684,27 +688,37 @@ function focusAfterClear() {
         return
     }
     const option = active.closest('[role="option"]')
-    if (!option) {
-        return
-    }
-    if (inputSearchEl.value) {
+    if (option && inputSearchEl.value) {
         inputSearchEl.value.focus({ preventScroll: true })
         return
     }
-    // the values that are not among the options are the last ones drawn
-    const listed = props.options.length + addedOptions.value.size
-    const drawn = [
-        ...option.closest('.vv-dropdown')?.querySelectorAll('[role="option"]') ?? [],
-    ]
-    if (drawn.indexOf(option) < drawn.length - (hasOptions.value.length - listed)) {
-        return
-    }
-    if (hasPlainOptions.value.some(item => !isOptionDisabled(item))) {
-        dropdownEl.value?.focusFirstListElement()
-    } else {
-        focusField()
-    }
+    clearedOption = option ?? undefined
 }
+
+/**
+ * The option of a value that is not among the options goes with the value, and
+ * the focus on it is left on the body: it goes to the first option, or to the
+ * field when none takes it. A focus the application moved stays there.
+ */
+watch(
+    listedOptions,
+    () => {
+        const isFocusLost
+            = clearedOption
+                && !clearedOption.isConnected
+                && document.activeElement === document.body
+        clearedOption = undefined
+        if (!isFocusLost || !expanded.value) {
+            return
+        }
+        if (listedOptions.value.some(entry => 'option' in entry && !isOptionDisabled(entry.option))) {
+            dropdownEl.value?.focusFirstListElement()
+        } else {
+            focusField()
+        }
+    },
+    { flush: 'post' },
+)
 
 /**
  * Auto select the first option if autoOpen is enabled
