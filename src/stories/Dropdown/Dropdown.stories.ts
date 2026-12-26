@@ -5,6 +5,7 @@ import VvButton from '@/components/VvButton/VvButton.vue'
 import VvDialog from '@/components/VvDialog/VvDialog.vue'
 import VvDropdown from '@/components/VvDropdown/VvDropdown.vue'
 import VvDropdownAction from '@/components/VvDropdown/VvDropdownAction.vue'
+import VvDropdownOptgroup from '@/components/VvDropdown/VvDropdownOptgroup.vue'
 import VvDropdownOption from '@/components/VvDropdown/VvDropdownOption.vue'
 import VvIcon from '@/components/VvIcon/VvIcon.vue'
 import VolverPlugin from '@/Volver'
@@ -27,6 +28,7 @@ import {
     longListNearViewportBottomTest,
     noResizeObserverLoopTest,
     pressOnMobileBackdropTest,
+    pressOnOptgroupTest,
     reopenAfterResizeTest,
     roomBelowTest,
     shadowRoots,
@@ -691,6 +693,38 @@ export const EnterOnItem: Story = {
 		`,
     }),
     play: enterOnItemTest,
+}
+
+/**
+ * A press on the heading of a group leaves the focus on the item, and one on a
+ * control in the heading moves it there.
+ */
+export const PressOnOptgroup: Story = {
+    args: {
+        ...defaultArgs,
+    },
+    render: args => ({
+        components: { VvDropdown, VvDropdownAction, VvDropdownOptgroup, VvButton },
+        setup() {
+            return { args }
+        },
+        template: /* html */ `
+			<div style="min-height: 160px">
+				<vv-dropdown v-bind="args">
+					<vv-button data-testId="trigger">Open</vv-button>
+					<template #items>
+						<vv-dropdown-optgroup>
+							<span data-testId="heading">Group</span>
+							<button type="button" data-testId="control">All</button>
+						</vv-dropdown-optgroup>
+						<vv-dropdown-action>First</vv-dropdown-action>
+						<vv-dropdown-action>Second</vv-dropdown-action>
+					</template>
+				</vv-dropdown>
+			</div>
+		`,
+    }),
+    play: pressOnOptgroupTest,
 }
 
 /**

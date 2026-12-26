@@ -68,6 +68,7 @@ declare global {
   const makeDestructurable: typeof import('@vueuse/core').makeDestructurable
   const manualResetRef: typeof import('@vueuse/core')['manualResetRef']
   const markRaw: typeof import('vue').markRaw
+  const mayTakeFocus: typeof import('./src/utils/DomUtilities').mayTakeFocus
   const nextTick: typeof import('vue').nextTick
   const onActivated: typeof import('vue').onActivated
   const onBeforeMount: typeof import('vue').onBeforeMount

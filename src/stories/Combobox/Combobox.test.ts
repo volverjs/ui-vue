@@ -185,19 +185,23 @@ export async function enterOpensSearchTest({ canvasElement }: PlayAttributes) {
     await expect(combobox).toHaveTextContent('Only one')
 }
 
-/** The search leaves one group: Enter chooses its first option. */
+/**
+ * What is typed after a press on the heading of a group goes to the search.
+ * It leaves one group: Enter chooses its first option.
+ */
 export async function enterOnOneGroupTest({ canvasElement }: PlayAttributes) {
     const element = await within(canvasElement).findByTestId('element')
     const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const headings = element.getElementsByClassName('vv-dropdown-optgroup')
 
     await userEvent.click(combobox)
     await waitFor(() =>
         expect(element.querySelector('input[type="search"]')).toHaveFocus(),
     )
+    await expect(element).toHaveNoViolations()
+    await userEvent.click(headings[1])
     await press('Al')
-    await waitFor(() =>
-        expect(element.querySelectorAll('.vv-dropdown-optgroup')).toHaveLength(1),
-    )
+    await waitFor(() => expect(headings).toHaveLength(1))
     await expect(element.querySelectorAll('[role="option"]')).toHaveLength(2)
     await press('{Enter}')
     await waitFor(() => expect(combobox).toHaveTextContent('Alpha'))

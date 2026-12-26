@@ -86,7 +86,10 @@ export const EnterOpensSearch: Story = {
     play: enterOpensSearchTest,
 }
 
-/** `Enter` on a search that leaves one group chooses its first option. */
+/**
+ * A press on the heading of a group leaves the focus in the search, and `Enter`
+ * on a search that leaves one group chooses its first option.
+ */
 export const EnterOnOneGroup: Story = {
     ...Default,
     args: {

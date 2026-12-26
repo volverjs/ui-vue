@@ -35,6 +35,20 @@ export function findScrollContainer(element: HTMLElement | null) {
 }
 
 /**
+ * Whether a press on `node` may give it the focus. A custom element may hold a
+ * field in a closed shadow root, which the path of the event does not show.
+ */
+export function mayTakeFocus(node: EventTarget) {
+    return (
+        (node instanceof HTMLElement || node instanceof SVGElement)
+        && (node.tabIndex >= 0
+            || node.hasAttribute('tabindex')
+            || ('isContentEditable' in node && node.isContentEditable)
+            || node.localName.includes('-'))
+    )
+}
+
+/**
  * Whether a scroll `position`, from 0 to `room`, can still move the way
  * `delta` points. A pixel of tolerance absorbs the fraction of a pixel a
  * scroll position can stop at near either end.

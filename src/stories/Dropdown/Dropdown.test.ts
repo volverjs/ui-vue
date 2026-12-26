@@ -587,6 +587,28 @@ export async function enterOnItemInShadowRootTest({
 }
 
 /**
+ * A press on the heading of a group leaves the focus on the item, and the
+ * arrows go on from there. A control in the heading takes it.
+ */
+export async function pressOnOptgroupTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByTestId('trigger'))
+    const control = canvas.getByTestId('control')
+    const item = (name: string) => canvas.getByRole('menuitem', { name })
+    await waitFor(() => expect(control).toHaveFocus())
+    await press('{ArrowDown}')
+    await waitFor(() => expect(item('First')).toHaveFocus())
+
+    await userEvent.click(canvas.getByTestId('heading'))
+    await expect(item('First')).toHaveFocus()
+    await press('{ArrowDown}')
+    await waitFor(() => expect(item('Second')).toHaveFocus())
+
+    await userEvent.click(control)
+    await expect(control).toHaveFocus()
+}
+
+/**
  * A click on an action runs it once, closes the dropdown and gives the focus
  * back to the trigger; with `keepOpen` the dropdown stays open.
  */

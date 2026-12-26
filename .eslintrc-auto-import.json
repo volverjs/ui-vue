@@ -59,6 +59,7 @@
     "isString": true,
     "makeDestructurable": true,
     "markRaw": true,
+    "mayTakeFocus": true,
     "nextTick": true,
     "onActivated": true,
     "onBeforeMount": true,
