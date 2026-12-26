@@ -587,8 +587,9 @@ export async function enterOnItemInShadowRootTest({
 }
 
 /**
- * A press on the heading of a group leaves the focus on the item, and the
- * arrows go on from there. A control in the heading takes it.
+ * A press on the heading of a group gives the focus back to the item, and the
+ * arrows go on from there. A control in the heading takes it, a disabled one
+ * does not.
  */
 export async function pressOnOptgroupTest({ canvasElement }: PlayAttributes) {
     const canvas = within(canvasElement)
@@ -600,11 +601,20 @@ export async function pressOnOptgroupTest({ canvasElement }: PlayAttributes) {
     await waitFor(() => expect(item('First')).toHaveFocus())
 
     await userEvent.click(canvas.getByTestId('heading'))
-    await expect(item('First')).toHaveFocus()
+    await waitFor(() => expect(item('First')).toHaveFocus())
     await press('{ArrowDown}')
     await waitFor(() => expect(item('Second')).toHaveFocus())
 
+    // the browsers move the focus on a press on a disabled button, with no
+    // `mousedown`: user-event does not, so the test does
+    canvas.getByTestId('disabled').dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true }),
+    )
+    item('Second').blur()
+    await waitFor(() => expect(item('Second')).toHaveFocus())
+
     await userEvent.click(control)
+    await sleep(100)
     await expect(control).toHaveFocus()
 }
 

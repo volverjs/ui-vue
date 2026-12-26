@@ -110,6 +110,19 @@ function pathToDropdown(e: Event) {
     return path.slice(0, index + 1)
 }
 /**
+ * Whether a press on `node` may give it the focus. A custom element may hold a
+ * field in a closed shadow root, which the path of the event does not show.
+ */
+function mayTakeFocus(node: EventTarget) {
+    return (
+        (node instanceof HTMLElement || node instanceof SVGElement)
+        && (node.tabIndex >= 0
+            || node.hasAttribute('tabindex')
+            || ('isContentEditable' in node && node.isContentEditable)
+            || node.localName.includes('-'))
+    )
+}
+/**
  * A press in the dropdown on what takes no focus, as a text or a label in
  * `dropdown::before` and `dropdown::after`, keeps the focus where it is: the
  * browser moved it out of the field, to the body or to the dialog around it,

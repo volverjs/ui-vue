@@ -6,16 +6,19 @@ const props = defineProps({
 })
 
 /**
- * A press on the heading keeps the focus where it is, unless it is on a control
- * in the slot. The heading takes no focus, and the browser moved it out of the
- * dropdown, where the arrows no longer reached the items.
+ * A press on the heading leaves the focus in the dropdown. The heading takes
+ * none, and the browser moved it out, where the arrows no longer reached the
+ * items: it goes back where it was, unless a control in the slot took it. On
+ * `pointerdown`, since a disabled control sends no `mousedown`.
  */
-function onMousedown(e: MouseEvent) {
-    const path = e.composedPath()
-    const inside = path.slice(0, path.indexOf(e.currentTarget as EventTarget))
-    if (!inside.some(mayTakeFocus)) {
-        e.preventDefault()
-    }
+function onPointerdown(e: PointerEvent) {
+    const heading = e.currentTarget as HTMLElement
+    const { activeElement } = heading.getRootNode() as Document | ShadowRoot
+    setTimeout(() => {
+        if (!heading.closest('.vv-dropdown')?.matches(':focus-within')) {
+            (activeElement as HTMLElement | null)?.focus({ preventScroll: true })
+        }
+    })
 }
 </script>
 
@@ -26,7 +29,7 @@ export default {
 </script>
 
 <template>
-    <li class="vv-dropdown-optgroup" role="presentation" @mousedown="onMousedown">
+    <li class="vv-dropdown-optgroup" role="presentation" @pointerdown="onPointerdown">
         <slot>
             {{ props.label }}
         </slot>

@@ -696,8 +696,8 @@ export const EnterOnItem: Story = {
 }
 
 /**
- * A press on the heading of a group leaves the focus on the item, and one on a
- * control in the heading moves it there.
+ * A press on the heading of a group, or on a disabled control in it, gives the
+ * focus back to the item, and one on a control in the heading moves it there.
  */
 export const PressOnOptgroup: Story = {
     args: {
@@ -716,6 +716,7 @@ export const PressOnOptgroup: Story = {
 						<vv-dropdown-optgroup>
 							<span data-testId="heading">Group</span>
 							<button type="button" data-testId="control">All</button>
+							<button type="button" data-testId="disabled" disabled>None</button>
 						</vv-dropdown-optgroup>
 						<vv-dropdown-action>First</vv-dropdown-action>
 						<vv-dropdown-action>Second</vv-dropdown-action>
