@@ -587,6 +587,18 @@ export async function enterOnItemInShadowRootTest({
 }
 
 /**
+ * A press that takes the focus out of `item`, as the browsers do on a disabled
+ * button, with no `mousedown`, or on a text. User-event does not on the first,
+ * nor in a shadow root.
+ */
+function pressAndBlur(target: HTMLElement, item: HTMLElement) {
+    target.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true, composed: true }),
+    )
+    item.blur()
+}
+
+/**
  * A press on the heading of a group gives the focus back to the item, and the
  * arrows go on from there. A control in the heading takes it, a disabled one
  * does not.
@@ -597,6 +609,9 @@ export async function pressOnOptgroupTest({ canvasElement }: PlayAttributes) {
     const control = canvas.getByTestId('control')
     const item = (name: string) => canvas.getByRole('menuitem', { name })
     await waitFor(() => expect(control).toHaveFocus())
+    await expect(
+        canvasElement.querySelector('.vv-dropdown'),
+    ).toHaveNoViolations()
     await press('{ArrowDown}')
     await waitFor(() => expect(item('First')).toHaveFocus())
 
@@ -605,17 +620,34 @@ export async function pressOnOptgroupTest({ canvasElement }: PlayAttributes) {
     await press('{ArrowDown}')
     await waitFor(() => expect(item('Second')).toHaveFocus())
 
-    // the browsers move the focus on a press on a disabled button, with no
-    // `mousedown`: user-event does not, so the test does
-    canvas.getByTestId('disabled').dispatchEvent(
-        new PointerEvent('pointerdown', { bubbles: true }),
-    )
-    item('Second').blur()
+    pressAndBlur(canvas.getByTestId('disabled'), item('Second'))
     await waitFor(() => expect(item('Second')).toHaveFocus())
 
     await userEvent.click(control)
     await sleep(100)
     await expect(control).toHaveFocus()
+}
+
+/**
+ * An item of the page in a `<slot>` has the focus outside the shadow root of
+ * the heading, and gets it back too.
+ */
+export async function pressOnOptgroupInShadowRootTest({
+    canvasElement,
+}: PlayAttributes) {
+    const host = await within(canvasElement).findByTestId('host')
+    const find = (id: string) =>
+        host.shadowRoot?.querySelector(`[data-testid="${id}"]`) as HTMLElement
+    await waitFor(() => expect(find('trigger')).toBeTruthy())
+    const slotted = within(host).getByTestId('slotted')
+    await userEvent.click(find('trigger'))
+    await waitFor(() => expect(slotted).toBeVisible())
+    await expect(host).toHaveNoViolations()
+
+    slotted.focus()
+    await expect(slotted).toHaveFocus()
+    pressAndBlur(find('heading'), slotted)
+    await waitFor(() => expect(slotted).toHaveFocus())
 }
 
 /**

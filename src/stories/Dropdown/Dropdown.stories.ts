@@ -28,6 +28,7 @@ import {
     longListNearViewportBottomTest,
     noResizeObserverLoopTest,
     pressOnMobileBackdropTest,
+    pressOnOptgroupInShadowRootTest,
     pressOnOptgroupTest,
     reopenAfterResizeTest,
     roomBelowTest,
@@ -634,6 +635,7 @@ function renderInShadowRoot(
                     components: {
                         VvDropdown,
                         VvDropdownAction,
+                        VvDropdownOptgroup,
                         VvDropdownOption,
                         VvButton,
                     },
@@ -715,8 +717,8 @@ export const PressOnOptgroup: Story = {
 					<template #items>
 						<vv-dropdown-optgroup>
 							<span data-testId="heading">Group</span>
-							<button type="button" data-testId="control">All</button>
-							<button type="button" data-testId="disabled" disabled>None</button>
+							<button type="button" role="menuitem" data-testId="control">All</button>
+							<button type="button" role="menuitem" data-testId="disabled" disabled>None</button>
 						</vv-dropdown-optgroup>
 						<vv-dropdown-action>First</vv-dropdown-action>
 						<vv-dropdown-action>Second</vv-dropdown-action>
@@ -726,6 +728,28 @@ export const PressOnOptgroup: Story = {
 		`,
     }),
     play: pressOnOptgroupTest,
+}
+
+/** The same in a shadow root, with an item of the page in a `<slot>`. */
+export const PressOnOptgroupInShadowRoot: Story = {
+    args: {
+        ...defaultArgs,
+    },
+    render: args =>
+        renderInShadowRoot(
+            /* html */ `
+			<vv-dropdown v-bind="args">
+				<vv-button data-testId="trigger">Open</vv-button>
+				<template #items>
+					<vv-dropdown-optgroup data-testId="heading" label="Group" />
+					<component is="slot" name="extra" />
+				</template>
+			</vv-dropdown>
+		`,
+            () => ({ args }),
+            { light: slottedButton() },
+        )(),
+    play: pressOnOptgroupInShadowRootTest,
 }
 
 /**

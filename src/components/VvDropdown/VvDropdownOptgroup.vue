@@ -14,9 +14,11 @@ const props = defineProps({
 function onPointerdown(e: PointerEvent) {
     const heading = e.currentTarget as HTMLElement
     const { activeElement } = heading.getRootNode() as Document | ShadowRoot
+    // an item of the page in a `<slot>` has the focus outside the shadow root
+    const active = (activeElement ?? document.activeElement) as HTMLElement | null
     setTimeout(() => {
         if (!heading.closest('.vv-dropdown')?.matches(':focus-within')) {
-            (activeElement as HTMLElement | null)?.focus({ preventScroll: true })
+            active?.focus({ preventScroll: true })
         }
     })
 }
