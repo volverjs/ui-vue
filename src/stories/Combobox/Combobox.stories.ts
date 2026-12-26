@@ -17,6 +17,7 @@ import {
     closeRequestInDialogTest,
     debouncedSearchTest,
     defaultTest,
+    enterOnOneGroupTest,
     enterOpensSearchTest,
     enterPastDisabledTest,
     focusAfterChoiceTest,
@@ -83,6 +84,29 @@ export const EnterOpensSearch: Story = {
         options: ['Only one'],
     },
     play: enterOpensSearchTest,
+}
+
+/** `Enter` on a search that leaves one group chooses its first option. */
+export const EnterOnOneGroup: Story = {
+    ...Default,
+    args: {
+        ...defaultArgs,
+        searchable: true,
+        options: [
+            {
+                label: 'First group',
+                options: [
+                    { label: 'Alpha', value: 'alpha' },
+                    { label: 'Alps', value: 'alps' },
+                ],
+            },
+            {
+                label: 'Second group',
+                options: [{ label: 'Beta', value: 'beta' }],
+            },
+        ],
+    },
+    play: enterOnOneGroupTest,
 }
 
 export const Disabled: Story = {
