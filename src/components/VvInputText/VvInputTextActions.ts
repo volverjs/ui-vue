@@ -40,10 +40,13 @@ export default function VvInputTextActionsFactory(
             let actions = null
             switch (type) {
                 case INPUT_TYPES.SEARCH: {
+                    if (!this.isDirty) {
+                        break
+                    }
                     const { onClear } = this.$attrs
                     actions = [
                         h(VvInputClearAction, {
-                            disabled: this.isDisabled || !this.isDirty,
+                            disabled: this.isDisabled,
                             label: this.labelClear,
                             onClear,
                         }),

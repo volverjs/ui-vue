@@ -1,5 +1,5 @@
 import type { PlayAttributes } from '@/test/types'
-import { within } from 'storybook/test'
+import { userEvent, waitFor, within } from 'storybook/test'
 import { expect } from '@/test/expect'
 import { sleep } from '@/test/sleep'
 import { inBothThemes } from '@/test/theme'
@@ -127,6 +127,23 @@ export async function beforeSelectTest({ canvasElement }: PlayAttributes) {
         select.getBoundingClientRect().height,
     )
     await expect(element).toHaveNoViolations()
+}
+
+/** The clear action goes with the value, and the focus on it to the field. */
+export async function clearActionTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const element = await canvas.findByTestId('element')
+    const select = element.getElementsByTagName('select')[0]
+    const action = () =>
+        element.querySelector<HTMLElement>('.vv-select__action')
+
+    await expect(action()).toBeEnabled()
+    await userEvent.click(action() as HTMLElement)
+    await waitFor(() => expect(action()).toBeNull())
+    await expect(canvas.getByTestId('value')).toHaveTextContent('')
+    await expect(select).toHaveFocus()
+
+    await inBothThemes(() => expect(element).toHaveNoViolations())
 }
 
 /**

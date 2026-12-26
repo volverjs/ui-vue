@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.40]
 
+### Changed
+
+- The clear action of a `VvCombobox` and of a `VvSelect` with `showClearAction`, and the one of a `VvInputText` with `type="search"`, is in the page only while there is a value to clear. An empty field drew it disabled: a grey X that read as a value to remove, and that kept the chevron of a combobox or of a select away from the border. A click on it gives the focus back to the field, where it was lost with the button, and leaves the list of the combobox as it is, with `autoOpen` too. A rule of an application on `.vv-select__action:disabled` or on a disabled `.vv-input-text__action` that hides the button of an empty field is no longer needed. The `ClearAction` stories of `Combobox` and `Select`, and `SearchClear` of `InputText`, clear a field; all fail without the change.
+
 ### Fixed
 
 - A press on the heading of a group in a `VvCombobox` leaves the focus in the search. The heading took it, and what was typed next was lost. In a `VvDropdown` with a `VvDropdownOptgroup` the focus goes back to the item, and the arrows go on from there, unless a control in the slot of the heading took it or sent it elsewhere. The heading has no `tabindex` any more, which its `role="presentation"` does not allow, so a list with groups passes the checks of axe: it failed `aria-required-children` and `presentation-role-conflict`. The `EnterOnOneGroup` story of `Combobox`, and `PressOnOptgroup` and `PressOnOptgroupInShadowRoot` of `Dropdown`, press a heading; all fail without the fix.

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import VvInputText from '@/components/VvInputText/VvInputText.vue'
 import { argTypes, defaultArgs } from './InputText.settings'
 import { Default } from './InputText.stories'
+import { searchClearTest } from './InputText.test'
 
 const meta: Meta<typeof VvInputText> = {
     title: 'Components/InputText/Type',
@@ -116,4 +117,13 @@ export const Search: Story = {
         ...Default.args,
         type: 'search',
     },
+}
+
+/**
+ * The clear action of a search is there while there is a text to clear, and a
+ * click on it gives the focus back to the field.
+ */
+export const SearchClear: Story = {
+    ...Search,
+    play: searchClearTest,
 }

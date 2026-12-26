@@ -63,19 +63,19 @@ onBeforeUnmount(() => clearTimeout(collapseTimer))
 
 /**
  * True while a choice gives the focus back to the field, until the watchers of
- * that focus have run: with `autoOpen` the focus opened the list again. See
- * `focusAfterChoice`.
+ * that focus have run: with `autoOpen` the focus opened the list again. The
+ * clear action gives it back in the same way. See `focusField`.
  */
-let focusingAfterChoice = false
+let focusingField = false
 
 watch(focused, (newValue) => {
     if (!props.autoOpen) {
         return
     }
     if (newValue && !expanded.value) {
-        // the dropdown gives the focus back on Esc, and a choice gives it back
-        // too: the list stays closed
-        if (dropdownEl.value?.restoringFocus || focusingAfterChoice) {
+        // the dropdown gives the focus back on Esc, and a choice and the clear
+        // action give it back too: the list stays closed
+        if (dropdownEl.value?.restoringFocus || focusingField) {
             return
         }
         clearTimeout(collapseTimer)
@@ -632,14 +632,22 @@ function focusAfterChoice() {
     // inside a shadow root `document.activeElement` is the host
     const root = field?.getRootNode() as Document | ShadowRoot | undefined
     const active = root?.activeElement
-    if (!expanded.value || !field || !active || !list?.contains(active)) {
+    if (!expanded.value || !active || !list?.contains(active)) {
         return
     }
-    focusingAfterChoice = true
+    focusField()
+}
+
+/**
+ * Gives the focus to the field and leaves the list as it is, with `autoOpen`
+ * too.
+ */
+function focusField() {
+    focusingField = true
     setTimeout(() => {
-        focusingAfterChoice = false
+        focusingField = false
     })
-    field.focus({ preventScroll: true })
+    inputEl.value?.focus({ preventScroll: true })
 }
 
 /**
@@ -654,6 +662,8 @@ function onClear() {
         // DEPRECATED: Must be removed in the future
         emit('change:search', '')
     }
+    // the button goes with the value, and the focus on it would go with it
+    focusField()
     emit('clear')
 }
 
@@ -920,8 +930,8 @@ export default {
                         />
                     </div>
                     <VvInputClearAction
-                        v-if="isUnselectable && propsDefaults.showClearAction" input-type="select"
-                        :label="labelClear" :icon="iconClear" :disabled="!isDirty" @clear="onClear"
+                        v-if="isUnselectable && isDirty && propsDefaults.showClearAction" input-type="select"
+                        :label="labelClear" :icon="iconClear" @clear="onClear"
                     />
                     <div v-if="$slots.after" class="vv-select__input-after">
                         <!-- @slot Slot after input -->
