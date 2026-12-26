@@ -600,12 +600,13 @@ function pressAndBlur(target: HTMLElement, item: HTMLElement) {
 
 /**
  * A press on the heading of a group gives the focus back to the item, and the
- * arrows go on from there. A control in the heading takes it, a disabled one
- * does not.
+ * arrows go on from there. A control in the heading takes it, or sends it out of
+ * the dropdown, and a disabled one does not.
  */
 export async function pressOnOptgroupTest({ canvasElement }: PlayAttributes) {
     const canvas = within(canvasElement)
-    await userEvent.click(await canvas.findByTestId('trigger'))
+    const trigger = await canvas.findByTestId('trigger')
+    await userEvent.click(trigger)
     const control = canvas.getByTestId('control')
     const item = (name: string) => canvas.getByRole('menuitem', { name })
     await waitFor(() => expect(control).toHaveFocus())
@@ -626,6 +627,14 @@ export async function pressOnOptgroupTest({ canvasElement }: PlayAttributes) {
     await userEvent.click(control)
     await sleep(100)
     await expect(control).toHaveFocus()
+
+    control.addEventListener('mousedown', (e) => {
+        e.preventDefault()
+        trigger.focus()
+    })
+    await userEvent.click(control)
+    await sleep(100)
+    await expect(trigger).toHaveFocus()
 }
 
 /**

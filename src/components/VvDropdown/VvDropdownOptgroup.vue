@@ -7,17 +7,24 @@ const props = defineProps({
 
 /**
  * A press on the heading leaves the focus in the dropdown. The heading takes
- * none, and the browser moved it out, where the arrows no longer reached the
- * items: it goes back where it was, unless a control in the slot took it. On
+ * none, and the browser moved it to what is around, the page or a dialog, where
+ * the arrows no longer reached the items: it goes back where it was. Anywhere
+ * else a control in the slot has moved it, and it stays there. On
  * `pointerdown`, since a disabled control sends no `mousedown`.
  */
 function onPointerdown(e: PointerEvent) {
-    const heading = e.currentTarget as HTMLElement
-    const { activeElement } = heading.getRootNode() as Document | ShadowRoot
-    // an item of the page in a `<slot>` has the focus outside the shadow root
-    const active = (activeElement ?? document.activeElement) as HTMLElement | null
+    const path = e.composedPath()
+    const around = path.slice(path.indexOf(e.currentTarget as EventTarget))
+    // from the innermost root out: an item in a `<slot>` has the focus outside
+    // the shadow root of the heading
+    const getActive = () =>
+        around
+            .map(node => (node as Document | ShadowRoot).activeElement)
+            .find(Boolean) as HTMLElement | undefined
+    const active = getActive()
     setTimeout(() => {
-        if (!heading.closest('.vv-dropdown')?.matches(':focus-within')) {
+        const current = getActive()
+        if (!current || around.includes(current)) {
             active?.focus({ preventScroll: true })
         }
     })

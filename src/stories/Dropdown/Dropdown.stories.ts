@@ -699,7 +699,8 @@ export const EnterOnItem: Story = {
 
 /**
  * A press on the heading of a group, or on a disabled control in it, gives the
- * focus back to the item, and one on a control in the heading moves it there.
+ * focus back to the item, and one on a control in the heading moves it there, or
+ * where the control sends it.
  */
 export const PressOnOptgroup: Story = {
     args: {
