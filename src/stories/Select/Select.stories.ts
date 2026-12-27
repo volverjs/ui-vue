@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
 import VvSelect from '@/components/VvSelect/VvSelect.vue'
 import { argTypes, defaultArgs } from './Select.settings'
-import { ariaDescribedbyTest, ariaLabelTest, defaultTest, multipleQuietTest } from './Select.test'
+import { ariaDescribedbyTest, ariaLabelTest, clearActionTest, defaultTest, multipleQuietTest } from './Select.test'
 
 const meta: Meta<typeof VvSelect> = {
     title: 'Components/Select',
@@ -65,6 +65,28 @@ export const Multiple: Story = {
         ...defaultArgs,
         multiple: true,
     },
+}
+
+/**
+ * The clear action is there while there is a value to clear, and a click on it
+ * gives the focus back to the field.
+ */
+export const ClearAction: Story = {
+    args: {
+        ...defaultArgs,
+        showClearAction: true,
+    },
+    render: args => ({
+        components: { VvSelect },
+        setup() {
+            return { args, inputValue: ref<string | undefined>('Option 1') }
+        },
+        template: /* html */ `
+        <vv-select v-bind="args" v-model="inputValue" data-testId="element" />
+        <div>Value: <span data-testId="value">{{inputValue}}</span></div>
+    `,
+    }),
+    play: clearActionTest,
 }
 
 /**

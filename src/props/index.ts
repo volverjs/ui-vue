@@ -139,7 +139,7 @@ export const CurrentProps = {
 
 export const ClearProps = {
     /**
-     * If true, the clear button will be shown
+     * If true, the clear button is shown while there is a value to clear
      */
     showClearAction: {
         type: Boolean,

@@ -185,6 +185,31 @@ export async function enterOpensSearchTest({ canvasElement }: PlayAttributes) {
     await expect(combobox).toHaveTextContent('Only one')
 }
 
+/**
+ * What is typed after a press on the heading of a group goes to the search.
+ * It leaves one group: Enter chooses its first option.
+ */
+export async function enterOnOneGroupTest({ canvasElement }: PlayAttributes) {
+    const element = await within(canvasElement).findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const headings = element.getElementsByClassName('vv-dropdown-optgroup')
+
+    await userEvent.click(combobox)
+    await waitFor(() =>
+        expect(element.querySelector('input[type="search"]')).toHaveFocus(),
+    )
+    await expect(element).toHaveNoViolations()
+    await userEvent.click(headings[1])
+    await press('Al')
+    await waitFor(() => expect(headings).toHaveLength(1))
+    await expect(element.querySelectorAll('[role="option"]')).toHaveLength(2)
+    await press('{Enter}')
+    await waitFor(() => expect(combobox).toHaveTextContent('Alpha'))
+    await waitFor(() =>
+        expect(combobox).toHaveAttribute('aria-expanded', 'false'),
+    )
+}
+
 export async function focusMovedWhileOpeningTest({
     canvasElement,
 }: PlayAttributes) {
@@ -976,6 +1001,143 @@ export async function focusOnHoverTouchTest({ canvasElement }: PlayAttributes) {
     await sleep(100)
     await expect(field).toHaveFocus()
     field.remove()
+
+    await inBothThemes(() => expect(element).toHaveNoViolations())
+}
+
+/**
+ * The clear action goes with the value, and leaves no room beside the field. The
+ * focus on it goes to the field, where the list stays closed with `autoOpen`.
+ */
+export async function clearActionTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const element = await canvas.findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const wrapper = element.querySelector('.vv-select__wrapper') as HTMLElement
+    const action = () =>
+        element.querySelector<HTMLElement>('.vv-select__action')
+    const roomBesideField = () =>
+        wrapper.getBoundingClientRect().right
+        - combobox.getBoundingClientRect().right
+
+    await expect(action()).toBeEnabled()
+    await expect(roomBesideField()).toBeGreaterThan(10)
+
+    await userEvent.click(action() as HTMLElement)
+    await waitFor(() => expect(action()).toBeNull())
+    await expect(canvas.getByTestId('value')).toHaveTextContent('')
+    await expect(roomBesideField()).toBeLessThan(2)
+    await expect(combobox).toHaveFocus()
+    await sleep(100)
+    await expect(combobox).toHaveAttribute('aria-expanded', 'false')
+
+    await inBothThemes(() => expect(element).toHaveNoViolations())
+}
+
+/**
+ * With the list open the focus stays in the search, so the list stays open and
+ * what is typed next filters it.
+ */
+export async function clearActionInOpenListTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const element = await canvas.findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const search = () =>
+        element.querySelector<HTMLInputElement>('input[type="search"]')
+    const options = () => element.querySelectorAll('[role="option"]')
+
+    await userEvent.click(combobox)
+    await waitFor(() => expect(search()).toHaveFocus())
+    await userEvent.keyboard('Opti')
+
+    await userEvent.click(
+        element.querySelector('.vv-select__action') as HTMLElement,
+    )
+    await sleep(100)
+    await expect(canvas.getByTestId('value')).toHaveTextContent('')
+    await expect(search()).toHaveValue('')
+    await expect(search()).toHaveFocus()
+    await expect(combobox).toHaveAttribute('aria-expanded', 'true')
+
+    // from an option the focus goes to the search
+    await userEvent.click(options()[2])
+    await waitFor(() => expect(combobox).toHaveAttribute('aria-expanded', 'false'))
+    await userEvent.click(combobox)
+    await waitFor(() => expect(search()).toHaveFocus())
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}')
+    await waitFor(() => expect(search()).not.toHaveFocus())
+    await userEvent.click(
+        element.querySelector('.vv-select__action') as HTMLElement,
+    )
+    await expect(search()).toHaveFocus()
+
+    await userEvent.keyboard('Option 12')
+    await waitFor(() => expect(options()).toHaveLength(1))
+
+    await inBothThemes(() => expect(element).toHaveNoViolations())
+}
+
+/**
+ * The focus on the option of a value that is not among the options goes to the
+ * first one, where the arrows go on.
+ */
+export async function clearActionOnUnlistedOptionTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const element = await canvas.findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const options = () => [
+        ...element.querySelectorAll<HTMLElement>('[role="option"]'),
+    ]
+
+    await userEvent.click(combobox)
+    await waitFor(() => expect(options()[0]).toHaveFocus())
+    await expect(options()).toHaveLength(3)
+    options()[2].focus()
+
+    await userEvent.click(
+        element.querySelector('.vv-select__action') as HTMLElement,
+    )
+    await waitFor(() => expect(options()).toHaveLength(2))
+    await waitFor(() => expect(options()[0]).toHaveFocus())
+    await userEvent.keyboard('{ArrowDown}')
+    await waitFor(() => expect(options()[1]).toHaveFocus())
+    await expect(combobox).toHaveAttribute('aria-expanded', 'true')
+
+    // on an option that stays, so does the focus
+    options()[1].click()
+    await waitFor(() => expect(combobox).toHaveAttribute('aria-expanded', 'false'))
+    await userEvent.click(combobox)
+    await waitFor(() => expect(options()[0]).toHaveFocus())
+    options()[1].focus()
+    await userEvent.click(
+        element.querySelector('.vv-select__action') as HTMLElement,
+    )
+    await sleep(100)
+    await expect(options()[1]).toHaveFocus()
+
+    await inBothThemes(() => expect(element).toHaveNoViolations())
+}
+
+/**
+ * The focus an application moves on `clear` is not taken back to the list.
+ */
+export async function clearActionListenerTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const element = await canvas.findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const options = () => [
+        ...element.querySelectorAll<HTMLElement>('[role="option"]'),
+    ]
+
+    await userEvent.click(combobox)
+    await waitFor(() => expect(options()[0]).toHaveFocus())
+    options()[2].focus()
+    await userEvent.click(
+        element.querySelector('.vv-select__action') as HTMLElement,
+    )
+    await waitFor(() => expect(options()).toHaveLength(2))
+    await sleep(100)
+    await expect(canvas.getByTestId('next')).toHaveFocus()
 
     await inBothThemes(() => expect(element).toHaveNoViolations())
 }
