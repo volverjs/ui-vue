@@ -12,6 +12,7 @@ import {
     arrow,
     autoPlacement,
     autoUpdate,
+    detectOverflow,
     flip,
     offset,
     shift,
@@ -80,6 +81,20 @@ const hasStrategy = computed(() => {
 
 // ref to store the value of css-var "--dropdown-custom-position"
 const hasCustomPosition = ref(false)
+
+/**
+ * What the on-screen keyboard leaves in sight of the page, when it is open and
+ * the dropdown covers the page, as with the `mobile` and `dialog` modifiers. A
+ * stylesheet may place a dropdown elsewhere: next to its trigger it is not
+ * `fixed`, and moves with the page.
+ */
+function getSight() {
+    return hasCustomPosition.value
+        && isOnScreenKeyboardOpen()
+        && getComputedStyle(floatingEl.value).position === 'fixed'
+        ? globalThis.visualViewport
+        : undefined
+}
 
 // observe dropdown style for "--dropdown-custom-position" css var to disable floating-ui
 onMounted(() => {
@@ -245,6 +260,18 @@ const middleware = computed<Middleware[]>(() => {
         )
     }
 
+    // the on-screen keyboard may cover the trigger, and the dropdown above it
+    toReturn.push({
+        name: 'aboveKeyboard',
+        async fn(state) {
+            if (!state.placement.startsWith('top') || !isOnScreenKeyboardOpen()) {
+                return {}
+            }
+            const { bottom } = await detectOverflow(state, { padding })
+            return { y: state.y - Math.max(0, bottom) }
+        },
+    })
+
     if (props.size) {
         // on the element and not through the template, so that "size" measures
         // the capped dropdown right away and places it on its real height
@@ -259,15 +286,22 @@ const middleware = computed<Middleware[]>(() => {
         }) => {
             const scroll = keptScroll
             keptScroll = undefined
-            if (isEmpty(rects.floating) || hasCustomPosition.value) {
+            if (isEmpty(rects.floating)) {
                 return
             }
             const { style } = elements.floating as HTMLElement
-            // as wide as the trigger, past the room left if need be
-            style.maxWidth = getTriggerWidth(rects)
-                ? ''
-                : `${Math.max(0, availableWidth)}px`
-            style.maxHeight = `${Math.max(0, availableHeight)}px`
+            if (hasCustomPosition.value) {
+                const sight = getSight()
+                style.maxHeight = sight ? `${sight.height}px` : ''
+                style.marginTop = sight ? `${sight.offsetTop}px` : ''
+            } else {
+                style.marginTop = ''
+                // as wide as the trigger, past the room left if need be
+                style.maxWidth = getTriggerWidth(rects)
+                    ? ''
+                    : `${Math.max(0, availableWidth)}px`
+                style.maxHeight = `${Math.max(0, availableHeight)}px`
+            }
             if (scroll) {
                 listEl.value?.scrollTo(scroll)
             }
@@ -524,6 +558,43 @@ useEventListener(
         }
     },
     { passive: true },
+)
+/**
+ * With the on-screen keyboard open the page behind a dropdown that covers it
+ * can always scroll, and took the dropdown out of sight: a finger that moves up
+ * or down scrolls the list, or nothing.
+ */
+let touchStart: Touch | undefined
+useEventListener(
+    floatingEl,
+    'touchstart',
+    (e: TouchEvent) => {
+        touchStart = e.touches[0]
+    },
+    { passive: true },
+)
+useEventListener(
+    () => (expanded.value ? floatingEl.value : undefined),
+    'touchmove',
+    (e: TouchEvent) => {
+        const [touch] = e.touches
+        if (
+            !touchStart
+            || !e.cancelable
+            // a pinch zooms the page
+            || e.touches.length > 1
+            || !getSight()
+        ) {
+            return
+        }
+        const delta = touchStart.clientY - touch.clientY
+        const isSideways
+            = Math.abs(touchStart.clientX - touch.clientX) > Math.abs(delta)
+        if (!isSideways && !scrollsBlockInside(e, delta)) {
+            e.preventDefault()
+        }
+    },
+    { passive: false },
 )
 
 // aria

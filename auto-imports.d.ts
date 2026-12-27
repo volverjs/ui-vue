@@ -59,6 +59,7 @@ declare global {
   const isDefined: typeof import('@vueuse/core').isDefined
   const isEmpty: typeof import('./src/utils/ObjectUtilities').isEmpty
   const isFunction: typeof import('./src/utils/ObjectUtilities').isFunction
+  const isOnScreenKeyboardOpen: typeof import('./src/utils/DomUtilities').isOnScreenKeyboardOpen
   const isProxy: typeof import('vue').isProxy
   const isReactive: typeof import('vue').isReactive
   const isReadonly: typeof import('vue').isReadonly
@@ -112,6 +113,7 @@ declare global {
   const resolveFieldData: typeof import('./src/utils/ObjectUtilities').resolveFieldData
   const resolveRef: typeof import('@vueuse/core').resolveRef
   const scrollInlineOnWheel: typeof import('./src/utils/DomUtilities').scrollInlineOnWheel
+  const scrollsBlockInside: typeof import('./src/utils/DomUtilities').scrollsBlockInside
   const shallowReactive: typeof import('vue').shallowReactive
   const shallowReadonly: typeof import('vue').shallowReadonly
   const shallowRef: typeof import('vue').shallowRef

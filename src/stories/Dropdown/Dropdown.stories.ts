@@ -27,6 +27,7 @@ import {
     keyboardNavigationTest,
     longListNearViewportBottomTest,
     noResizeObserverLoopTest,
+    onScreenKeyboardOnTriggerTest,
     pressOnMobileBackdropTest,
     pressOnOptgroupInShadowRootTest,
     pressOnOptgroupTest,
@@ -333,6 +334,15 @@ export const LongListNearViewportBottom: Story = {
     ...FlipNearViewportBottom,
     render: renderFixedTrigger('bottom: 48px', 100),
     play: longListNearViewportBottomTest,
+}
+
+/**
+ * The on-screen keyboard of a phone covers the trigger: the dropdown above it
+ * ends above the keyboard, and goes back to the trigger with it gone.
+ */
+export const OnScreenKeyboardOnTrigger: Story = {
+    ...LongListNearViewportBottom,
+    play: onScreenKeyboardOnTriggerTest,
 }
 
 /**

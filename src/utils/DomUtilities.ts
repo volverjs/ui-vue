@@ -35,6 +35,18 @@ export function findScrollContainer(element: HTMLElement | null) {
 }
 
 /**
+ * Whether the on-screen keyboard covers the end of the page. On a phone it
+ * leaves the page as it is, unless the page asks otherwise, and only the visual
+ * viewport is shorter. A pinch to zoom makes it shorter too, by its scale.
+ */
+export function isOnScreenKeyboardOpen() {
+    const viewport = globalThis.visualViewport
+    return !!viewport
+        && Math.ceil(viewport.height * viewport.scale)
+        < document.documentElement.clientHeight
+}
+
+/**
  * Whether a scroll `position`, from 0 to `room`, can still move the way
  * `delta` points. A pixel of tolerance absorbs the fraction of a pixel a
  * scroll position can stop at near either end.
@@ -52,6 +64,22 @@ function scrollsBlockAhead(element: Element, delta: number) {
     return room > 0
         && scrolls(globalThis.getComputedStyle(element).overflowY)
         && hasRoomAhead(element.scrollTop, room, delta)
+}
+
+/**
+ * Whether an element the `event` goes through, inside the one the listener is
+ * bound to, can still scroll on the block axis the way `delta` points.
+ */
+export function scrollsBlockInside(event: Event, delta: number) {
+    for (const target of event.composedPath()) {
+        if (target === event.currentTarget) {
+            return false
+        }
+        if (target instanceof Element && scrollsBlockAhead(target, delta)) {
+            return true
+        }
+    }
+    return false
 }
 
 /**
@@ -98,13 +126,8 @@ export function scrollInlineOnWheel(event: WheelEvent) {
     }
     // An element inside the list that can still scroll vertically, such as
     // the items of a dropdown, keeps the wheel
-    for (const target of event.composedPath()) {
-        if (target === element) {
-            break
-        }
-        if (target instanceof Element && scrollsBlockAhead(target, event.deltaY)) {
-            return
-        }
+    if (scrollsBlockInside(event, event.deltaY)) {
+        return
     }
     // A wheel that counts lines or pages rather than pixels scrolls by lines
     // of 40px or by the width of the list

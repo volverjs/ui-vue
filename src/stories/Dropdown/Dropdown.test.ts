@@ -2,6 +2,7 @@ import type { PlayAttributes } from '@/test/types'
 import { fireEvent, userEvent, waitFor, within } from 'storybook/test'
 import { expect } from '@/test/expect'
 import { hasBrowserKeys, press, requestClose, tab } from '@/test/keyboard'
+import { showOnScreenKeyboard } from '@/test/onScreenKeyboard'
 import { sleep } from '@/test/sleep'
 
 export async function defaultTest({ canvasElement }: PlayAttributes) {
@@ -165,6 +166,42 @@ export async function longListNearViewportBottomTest({
     await userEvent.click(trigger)
     await waitFor(() => expectBelow(dropdown, trigger))
     await expect(list.clientHeight).toBeGreaterThan(160)
+}
+
+/**
+ * The on-screen keyboard covers the trigger, and most of the dropdown above it:
+ * the dropdown moves up to end above the keyboard, and back with it gone.
+ */
+export async function onScreenKeyboardOnTriggerTest({
+    canvasElement,
+}: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const wrapper = await canvas.findByTestId('wrapper')
+    const trigger = await canvas.findByTestId('trigger')
+    const dropdown = getDropdown(wrapper) as HTMLElement
+
+    await userEvent.click(trigger)
+    await waitFor(() => expectAbove(dropdown, trigger))
+    await sleep(300)
+    const sight = trigger.getBoundingClientRect().top - 100
+    const hideKeyboard = showOnScreenKeyboard(sight)
+    try {
+        // not with `waitFor`, which reads the dropdown between its new height
+        // and its new place too
+        await sleep(300)
+        const { top, bottom } = dropdown.getBoundingClientRect()
+        await expect(bottom).toBeLessThanOrEqual(sight)
+        await expect(top).toBeGreaterThanOrEqual(0)
+        await expect(bottom - top).toBeGreaterThan(sight - 30)
+        await expect(dropdown).toHaveNoViolations()
+    } finally {
+        hideKeyboard()
+    }
+    await sleep(300)
+    await expect(dropdown.getBoundingClientRect().bottom).toBeCloseTo(
+        trigger.getBoundingClientRect().top - 5,
+        0,
+    )
 }
 
 export async function reopenAfterResizeTest({

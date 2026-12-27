@@ -3,6 +3,7 @@ import { fireEvent, userEvent, waitFor, within } from 'storybook/test'
 import { defaultTest as selectDefaultTest } from '@/stories/Select/Select.test'
 import { expect } from '@/test/expect'
 import { hasBrowserKeys, press, requestClose, tab } from '@/test/keyboard'
+import { showOnScreenKeyboard } from '@/test/onScreenKeyboard'
 import { sleep } from '@/test/sleep'
 import { inBothThemes } from '@/test/theme'
 
@@ -694,6 +695,89 @@ export async function pressOnMobileBackdropTest({ canvasElement }: PlayAttribute
     await waitFor(() =>
         expect(combobox).toHaveAttribute('aria-expanded', 'false'),
     )
+}
+
+/**
+ * Moves a finger up on `target`, by `distance` pixels, or down when negative,
+ * and tells whether the page may scroll with it.
+ */
+function swipeUp(target: Element, distance: number) {
+    const touchAt = (type: string, clientY: number) =>
+        target.dispatchEvent(
+            new TouchEvent(type, {
+                bubbles: true,
+                cancelable: true,
+                touches: [new Touch({ identifier: 1, target, clientY })],
+            }),
+        )
+    touchAt('touchstart', 200)
+    return touchAt('touchmove', 200 - distance)
+}
+
+/**
+ * On a phone the list that covers the page ends above the on-screen keyboard,
+ * keeps its scroll as the keyboard moves, and a finger that moves on it does not
+ * scroll the page behind. "Done" on the keyboard takes the focus out of the
+ * search, to nothing: the list stays open, with the focus in the field. A press
+ * on the backdrop still closes it, and takes the focus away.
+ */
+export async function onScreenKeyboardTest({ canvasElement }: PlayAttributes) {
+    const element = await within(canvasElement).findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const dropdown = element.querySelector('.vv-dropdown') as HTMLElement
+    const list = element.querySelector('.vv-dropdown__list') as HTMLElement
+    const search = () =>
+        element.querySelector('input[type="search"]') as HTMLElement
+    const bottomOf = (target: Element) => target.getBoundingClientRect().bottom
+    const pageHeight = document.documentElement.clientHeight
+
+    await userEvent.click(combobox)
+    await waitFor(() => expect(search()).toHaveFocus())
+    const close = await within(dropdown).findByRole('button', { name: 'Close' })
+    // the list has slid into place
+    await sleep(500)
+    await expect(bottomOf(dropdown)).toBe(pageHeight)
+
+    let hideKeyboard = showOnScreenKeyboard(300)
+    try {
+        await sleep(300)
+        await expect(bottomOf(dropdown)).toBeLessThanOrEqual(300)
+        await expect(bottomOf(close)).toBeLessThanOrEqual(300)
+        await expect(element).toHaveNoViolations()
+        list.scrollTo({ top: list.scrollHeight, behavior: 'instant' })
+        const { scrollTop } = list
+        await expect(scrollTop).toBeGreaterThan(0)
+        window.visualViewport?.dispatchEvent(new Event('scroll'))
+        await sleep(100)
+        await expect(list.scrollTop).toBe(scrollTop)
+        await expect(bottomOf(list.lastElementChild as Element)).toBeLessThanOrEqual(300)
+        await expect(swipeUp(list.lastElementChild as Element, 50)).toBe(false)
+        await expect(swipeUp(list.lastElementChild as Element, -50)).toBe(true)
+        await expect(swipeUp(search(), -50)).toBe(false)
+
+        search().blur()
+        await sleep(100)
+        await expect(combobox).toHaveAttribute('aria-expanded', 'true')
+        await expect(combobox).toHaveFocus()
+        hideKeyboard()
+        await sleep(300)
+        await expect(bottomOf(dropdown)).toBe(pageHeight)
+        await expect(swipeUp(search(), 50)).toBe(true)
+
+        // the page had moved up already, for a field the keyboard covered
+        await userEvent.click(search())
+        hideKeyboard = showOnScreenKeyboard(300, 100)
+        await sleep(300)
+        await expect(dropdown.getBoundingClientRect().top).toBe(100)
+        await expect(bottomOf(dropdown)).toBeLessThanOrEqual(400)
+        await userEvent.pointer({ keys: '[MouseLeft]', target: dropdown })
+        await waitFor(() =>
+            expect(combobox).toHaveAttribute('aria-expanded', 'false'),
+        )
+        await expect(combobox).not.toHaveFocus()
+    } finally {
+        hideKeyboard()
+    }
 }
 
 /**
