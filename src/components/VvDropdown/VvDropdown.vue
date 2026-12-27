@@ -564,12 +564,13 @@ useEventListener(
  * can always scroll, and took the dropdown out of sight: a finger that moves up
  * or down scrolls the list, or nothing.
  */
-let touchStart: Touch | undefined
+let finger: { x: number, y: number, delta: number, isSideways?: boolean } | undefined
 useEventListener(
     floatingEl,
     'touchstart',
     (e: TouchEvent) => {
-        touchStart = e.touches[0]
+        const [{ clientX: x, clientY: y }] = e.touches
+        finger = { x, y, delta: 0 }
     },
     { passive: true },
 )
@@ -577,20 +578,22 @@ useEventListener(
     () => (expanded.value ? floatingEl.value : undefined),
     'touchmove',
     (e: TouchEvent) => {
-        const [touch] = e.touches
-        if (
-            !touchStart
-            || !e.cancelable
-            // a pinch zooms the page
-            || e.touches.length > 1
-            || !getSight()
-        ) {
+        if (!finger) {
             return
         }
-        const delta = touchStart.clientY - touch.clientY
-        const isSideways
-            = Math.abs(touchStart.clientX - touch.clientX) > Math.abs(delta)
-        if (!isSideways && !scrollsBlockInside(e, delta)) {
+        const [{ clientX, clientY }] = e.touches
+        finger.isSideways ??= Math.abs(finger.x - clientX) > Math.abs(finger.y - clientY)
+        // the way it moves now: it may turn back before it leaves
+        finger.delta = finger.y - clientY || finger.delta
+        finger.y = clientY
+        if (
+            e.cancelable
+            // a pinch zooms the page
+            && e.touches.length === 1
+            && !finger.isSideways
+            && getSight()
+            && !scrollsBlockInside(e, finger.delta)
+        ) {
             e.preventDefault()
         }
     },

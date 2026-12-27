@@ -698,10 +698,10 @@ export async function pressOnMobileBackdropTest({ canvasElement }: PlayAttribute
 }
 
 /**
- * Moves a finger up on `target`, by `distance` pixels, or down when negative,
- * and tells whether the page may scroll with it.
+ * Moves a finger on `target` to each of the `distances` in turn, in pixels above
+ * where it touched, and tells whether the last move may scroll.
  */
-function swipeUp(target: Element, distance: number) {
+function swipeUp(target: Element, ...distances: number[]) {
     const touchAt = (type: string, clientY: number) =>
         target.dispatchEvent(
             new TouchEvent(type, {
@@ -711,7 +711,7 @@ function swipeUp(target: Element, distance: number) {
             }),
         )
     touchAt('touchstart', 200)
-    return touchAt('touchmove', 200 - distance)
+    return distances.map(distance => touchAt('touchmove', 200 - distance)).at(-1)
 }
 
 /**
@@ -753,6 +753,8 @@ export async function onScreenKeyboardTest({ canvasElement }: PlayAttributes) {
         await expect(bottomOf(list.lastElementChild as Element)).toBeLessThanOrEqual(300)
         await expect(swipeUp(list.lastElementChild as Element, 50)).toBe(false)
         await expect(swipeUp(list.lastElementChild as Element, -50)).toBe(true)
+        // the finger turns back
+        await expect(swipeUp(list.lastElementChild as Element, 50, 40)).toBe(true)
         await expect(swipeUp(search(), -50)).toBe(false)
 
         search().blur()
