@@ -25,6 +25,8 @@ export async function gridRoleTest({ canvasElement }: PlayAttributes) {
 
     await userEvent.click(trigger)
     const pin = await canvas.findByRole('button', { name: 'Pin' })
+    // the trigger of a menu in the row is a button too
+    await expect(canvas.getByRole('button', { name: 'More' })).toBeVisible()
     await expect(canvasElement).toHaveNoViolations()
     await userEvent.click(pin)
     await sleep(500)
@@ -33,6 +35,8 @@ export async function gridRoleTest({ canvasElement }: PlayAttributes) {
     await userEvent.click(canvas.getByTestId('menu'))
     await expect(await canvas.findByRole('menuitem', { name: 'Pin' })).toBe(pin)
     await expect(trigger).toHaveAttribute('aria-haspopup', 'true')
+    await expect(canvas.getByRole('menuitem', { name: 'More' })).toBeVisible()
+    await expect(canvasElement).toHaveNoViolations()
     await userEvent.click(pin)
     await waitFor(() => expect(pin).not.toBeVisible())
 }

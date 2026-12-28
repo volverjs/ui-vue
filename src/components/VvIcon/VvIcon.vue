@@ -113,9 +113,10 @@ watch(
                     show.value = true
                 })
                 .catch((e) => {
-                    if (isCurrent) {
-                        show.value = true
+                    if (!isCurrent) {
+                        return
                     }
+                    show.value = true
                     throw new Error(`Error during fetch icon: ${e?.message}`)
                 })
         }
