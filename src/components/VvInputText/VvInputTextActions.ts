@@ -8,7 +8,10 @@ import VvIcon from '../VvIcon/VvIcon.vue'
 
 export default function VvInputTextActionsFactory(
     type: typeof INPUT_TYPES[keyof typeof INPUT_TYPES],
-    parentProps: Readonly<Ref<VvInputTextPropsTypes>>,
+    parentProps: VvInputTextPropsTypes,
+    // merged with the `defaults` of the plugin, for the labels and the icons
+    // alone: the field reads its state from its own props, and so do its buttons
+    propsDefaults: Readonly<Ref<VvInputTextPropsTypes>>,
     isDirty: Ref<boolean>,
 ): Component {
     return {
@@ -21,7 +24,7 @@ export default function VvInputTextActionsFactory(
         },
         setup() {
             const isDisabled = computed(() => {
-                return parentProps.value.disabled || parentProps.value.readonly
+                return parentProps.disabled || parentProps.readonly
             })
 
             return {
@@ -30,7 +33,7 @@ export default function VvInputTextActionsFactory(
             }
         },
         render() {
-            const props = parentProps.value
+            const defaults = propsDefaults.value
             let actions = null
             switch (type) {
                 case INPUT_TYPES.SEARCH: {
@@ -41,7 +44,7 @@ export default function VvInputTextActionsFactory(
                     actions = [
                         h(VvInputClearAction, {
                             disabled: this.isDisabled,
-                            label: props.labelClear,
+                            label: defaults.labelClear,
                             onClear,
                         }),
                     ]
@@ -53,10 +56,10 @@ export default function VvInputTextActionsFactory(
                         h(VvInputPasswordAction, {
                             disabled: this.isDisabled,
                             onTogglePassword,
-                            labelShow: props.labelShowPassword,
-                            labelHide: props.labelHidePassword,
-                            iconShow: props.iconShowPassword,
-                            iconHide: props.iconHidePassword,
+                            labelShow: defaults.labelShowPassword,
+                            labelHide: defaults.labelHidePassword,
+                            iconShow: defaults.iconShowPassword,
+                            iconHide: defaults.iconHidePassword,
                         }),
                     ]
                     break
@@ -68,9 +71,9 @@ export default function VvInputTextActionsFactory(
                             mode: 'up',
                             disabled:
 								this.isDisabled
-								|| (props.max !== undefined
-								    && props.modelValue === props.max),
-                            label: props.labelStepUp,
+								|| (parentProps.max !== undefined
+								    && parentProps.modelValue === parentProps.max),
+                            label: defaults.labelStepUp,
                             onStepUp,
                             onStepDown,
                         }),
@@ -78,9 +81,9 @@ export default function VvInputTextActionsFactory(
                             mode: 'down',
                             disabled:
 								this.isDisabled
-								|| (props.min !== undefined
-								    && props.modelValue === props.min),
-                            label: props.labelStepDown,
+								|| (parentProps.min !== undefined
+								    && parentProps.modelValue === parentProps.min),
+                            label: defaults.labelStepDown,
                             onStepUp,
                             onStepDown,
                         }),

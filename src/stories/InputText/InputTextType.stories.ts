@@ -148,6 +148,8 @@ export const LabelsFromDefaults: Story = {
                         labelStepDown: 'Diminuisci',
                         labelClear: 'Svuota',
                         labelRemoveSuggestion: 'Rimuovi suggerimento',
+                        // the field does not read it, so neither do its buttons
+                        disabled: true,
                     },
                 }
             }
