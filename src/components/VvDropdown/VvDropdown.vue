@@ -286,7 +286,8 @@ const middleware = computed<Middleware[]>(() => {
         }) => {
             const scroll = keptScroll
             keptScroll = undefined
-            if (isEmpty(rects.floating)) {
+            // "size" may go off during the pass, and what it wrote with it
+            if (!props.size || isEmpty(rects.floating)) {
                 return
             }
             const { style } = elements.floating as HTMLElement

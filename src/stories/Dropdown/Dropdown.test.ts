@@ -467,7 +467,9 @@ export async function sizeOffTest({ canvasElement }: PlayAttributes) {
     )
     await expect(dropdown.style.maxWidth).not.toBe('')
 
-    await userEvent.click(canvas.getByTestId('size-off'))
+    // both at once: the dropdown is being placed, with `size`, as it goes off
+    window.dispatchEvent(new Event('resize'))
+    canvas.getByTestId('size-off').click()
     await sleep(300)
     await expect(dropdown).toBeVisible()
     await expectNotSquashed(dropdown)
