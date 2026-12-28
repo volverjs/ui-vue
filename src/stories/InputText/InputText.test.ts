@@ -73,6 +73,9 @@ export async function labelsFromDefaultsTest({ canvasElement }: PlayAttributes) 
     await expect(await canvas.findByRole('button', { name: 'Masquer' })).toBeVisible()
     await expect(canvas.getByRole('button', { name: 'Reveal' })).toBeVisible()
 
+    // before the suggestions open: axe refuses the roles of their list
+    await expect(canvasElement).toHaveNoViolations()
+
     await userEvent.click(canvas.getByLabelText('History'))
     await expect(await canvas.findByTitle('Rimuovi suggerimento')).toBeVisible()
 }

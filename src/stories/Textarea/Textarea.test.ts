@@ -87,7 +87,12 @@ export async function defaultTest({ canvasElement, args }: PlayAttributes) {
 
 export async function labelsFromDefaultsTest({ canvasElement }: PlayAttributes) {
     const canvas = within(canvasElement)
-    await userEvent.click(await canvas.findByLabelText('History'))
+    const textarea = await canvas.findByLabelText('History')
+
+    // before the suggestions open: axe refuses the roles of their list
+    await expect(canvasElement).toHaveNoViolations()
+
+    await userEvent.click(textarea)
     await expect(await canvas.findByTitle('Rimuovi suggerimento')).toBeVisible()
 }
 
