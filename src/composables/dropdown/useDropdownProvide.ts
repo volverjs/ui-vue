@@ -27,7 +27,7 @@ export function useDropdownProvideTrigger({
     expanded: Ref<boolean>
     aria: Ref<{
         'aria-controls': string
-        'aria-haspopup': boolean
+        'aria-haspopup': boolean | `${DropdownRole}`
         'aria-expanded': boolean
     }>
 }) {
@@ -86,18 +86,25 @@ export function useDropdownProvideItem({
 }
 
 /**
- * Share the dropdown item role with all its children.
- * @param {Ref<string>} role the dropdown item role
+ * Share the role of the actions in a dropdown item with all its children: a
+ * button in a row of a grid is a button, not an item of a menu.
+ * @param {Ref<string>} itemRole the dropdown item role
  */
 export function useDropdownProvideAction({
+    itemRole,
     expanded,
     onAction,
 }: {
+    itemRole?: DropdownItemState['role']
     expanded?: Ref<boolean>
     onAction?: () => void
 }) {
     provide(INJECTION_KEY_DROPDOWN_ACTION, {
-        role: ref(ActionRoles.menuitem),
+        role: computed(() =>
+            itemRole?.value === DropdownItemRole.row
+                ? undefined
+                : ActionRoles.menuitem,
+        ),
         expanded,
         onAction,
     })

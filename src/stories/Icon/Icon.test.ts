@@ -17,6 +17,8 @@ export async function iconChangeTest({ canvasElement }: PlayAttributes) {
     await userEvent.click(canvas.getByTestId('change'))
     await waitFor(() => expect(shapeOf(remote)).toBe('rect'))
     await expect(shapeOf(inline)).toBe('rect')
+
+    await expect(canvasElement).toHaveNoViolations()
 }
 
 export async function iconChangeWhileLoadingTest({ canvasElement }: PlayAttributes) {
@@ -30,4 +32,6 @@ export async function iconChangeWhileLoadingTest({ canvasElement }: PlayAttribut
 
     await userEvent.click(canvas.getByTestId('answer-second'))
     await waitFor(() => expect(shapeOf(element)).toBe('rect'))
+
+    await expect(canvasElement).toHaveNoViolations()
 }

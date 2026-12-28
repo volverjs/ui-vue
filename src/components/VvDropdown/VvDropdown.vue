@@ -619,7 +619,8 @@ const hasAriaLabelledby = computed(() => {
 })
 const referenceAria = computed(() => ({
     'aria-controls': hasId.value,
-    'aria-haspopup': true,
+    // `true` stands for a menu
+    'aria-haspopup': props.role === DropdownRole.menu || props.role,
     'aria-expanded': expanded.value,
 }))
 

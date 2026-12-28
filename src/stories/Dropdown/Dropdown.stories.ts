@@ -23,6 +23,7 @@ import {
     enterOnItemTest,
     expandEventsTest,
     flipNearViewportBottomTest,
+    gridRoleTest,
     idClearedTest,
     keyboardNavigationTest,
     longListNearViewportBottomTest,
@@ -1198,6 +1199,35 @@ export const CloseRequest: Story = {
 export const CloseRequestUnsupported: Story = {
     ...CloseRequest,
     play: closeRequestUnsupportedTest,
+}
+
+/**
+ * A grid, for entries that hold a button of their own, which stays a button
+ * and leaves the dropdown open. Turned into a menu while it is open, the same
+ * entry is an item of the menu, and closes it.
+ */
+export const GridRole: Story = {
+    render: () => ({
+        components: { VvDropdown, VvDropdownOption, VvButton },
+        setup() {
+            return { role: ref('grid') }
+        },
+        template: /* html */ `
+			<vv-dropdown :role="role" aria-label="Files">
+				<vv-button data-testId="trigger" label="Toggle dropdown" />
+				<template #before>
+					<button type="button" data-testId="menu" @click="role = 'menu'">Turn into a menu</button>
+				</template>
+				<template #items>
+					<vv-dropdown-option>
+						<div role="gridcell">File</div>
+						<div role="gridcell"><vv-button label="Pin" /></div>
+					</vv-dropdown-option>
+				</template>
+			</vv-dropdown>
+		`,
+    }),
+    play: gridRoleTest,
 }
 
 /**

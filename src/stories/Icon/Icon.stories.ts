@@ -51,6 +51,8 @@ export const Inline: Story = {
 
 const CIRCLE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /></svg>'
 const RECT = '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" /></svg>'
+/** Iconify keeps an icon by its name: each run of a story has names of its own. */
+const freshId = () => Date.now()
 
 /**
  * Two icons already on the page that change, a remote one and an inline one,
@@ -62,12 +64,13 @@ export const IconChange: Story = {
         setup() {
             const toSrc = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`
             const changed = ref(false)
+            const id = freshId()
             const remote = computed(() => changed.value
-                ? { name: 'change-remote-rect', src: toSrc(RECT) }
-                : { name: 'change-remote-circle', src: toSrc(CIRCLE) })
+                ? { name: `remote-rect-${id}`, src: toSrc(RECT) }
+                : { name: `remote-circle-${id}`, src: toSrc(CIRCLE) })
             const inline = computed(() => changed.value
-                ? { name: 'change-inline-rect', svg: RECT }
-                : { name: 'change-inline-circle', svg: CIRCLE })
+                ? { name: `inline-rect-${id}`, svg: RECT }
+                : { name: `inline-circle-${id}`, svg: CIRCLE })
             return { changed, remote, inline }
         },
         template: /* html */ `
@@ -96,12 +99,13 @@ export const IconChangeWhileLoading: Story = {
             const icon = ref('first')
             return {
                 icon,
+                id: freshId(),
                 answerFirst: () => answers.first?.(CIRCLE),
                 answerSecond: () => answers.second?.(RECT),
             }
         },
         template: /* html */ `
-			<div data-testId="element"><vv-icon :name="'loading-' + icon" :src="icon" /></div>
+			<div data-testId="element"><vv-icon :name="icon + '-' + id" :src="icon" /></div>
 			<button class="vv-button" @click="icon = 'second'" data-testId="change">Change</button>
 			<button class="vv-button" @click="answerFirst" data-testId="answer-first">Answer first</button>
 			<button class="vv-button" @click="answerSecond" data-testId="answer-second">Answer second</button>
