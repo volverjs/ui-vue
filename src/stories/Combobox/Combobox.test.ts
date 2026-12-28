@@ -699,15 +699,14 @@ export async function pressOnMobileBackdropTest({ canvasElement }: PlayAttribute
 
 /**
  * Moves a finger on `target` to each of the `distances` in turn, in pixels above
- * where it touched, and tells whether the last move may scroll.
+ * where it touched, and tells whether the last move may scroll. A plain event:
+ * Firefox and Safari on a computer have no `TouchEvent`.
  */
 function swipeUp(target: Element, ...distances: number[]) {
     const touchAt = (type: string, clientY: number) =>
         target.dispatchEvent(
-            new TouchEvent(type, {
-                bubbles: true,
-                cancelable: true,
-                touches: [new Touch({ identifier: 1, target, clientY })],
+            Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
+                touches: [{ clientX: 0, clientY }],
             }),
         )
     touchAt('touchstart', 200)

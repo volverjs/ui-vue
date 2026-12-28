@@ -61,10 +61,11 @@ export async function wheelTest({ canvasElement }: PlayAttributes) {
     await expect(room).toBeGreaterThan(40)
 
     // a vertical turn of the wheel scrolls the routes sideways, at once,
-    // and the page keeps it at either end
+    // and the page keeps it at either end, which in Firefox can be a fraction
+    // of a pixel past `room`
     await expect(dispatchWheel(link, { deltaY: 40 })).toBe(true)
     await expect(list.scrollLeft).toBe(40)
-    list.scrollTo({ left: room, behavior: 'instant' })
+    list.scrollTo({ left: list.scrollWidth, behavior: 'instant' })
     await expect(dispatchWheel(link, { deltaY: 40 })).toBe(false)
     list.scrollTo({ left: 0, behavior: 'instant' })
     await expect(dispatchWheel(link, { deltaY: -40 })).toBe(false)

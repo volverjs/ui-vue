@@ -1242,6 +1242,8 @@ export async function nestedCloseRequestTest({ canvasElement }: PlayAttributes) 
         ].find(element => element.textContent?.trim() === label)
 
     await openWithEnter(document, trigger, () => action('Update'))
+    // drawn in the same frame, the two would not be in the order they opened in
+    await sleep(100)
     await tab()
     await tab()
     await expect(document.activeElement).toBe(action('More'))

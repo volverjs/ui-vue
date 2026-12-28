@@ -70,11 +70,12 @@ export async function wheelTest({ canvasElement }: PlayAttributes) {
     await expect(menu.scrollLeft).toBe(0)
 
     // at the start a turn up is left to the page, and so is a turn down at
-    // the end
+    // the end, which in Firefox can be a fraction of a pixel past `room`
     await expect(dispatchWheel(item, { deltaY: -40 })).toBe(false)
-    menu.scrollTo({ left: room, behavior: 'instant' })
+    menu.scrollTo({ left: menu.scrollWidth, behavior: 'instant' })
+    const end = menu.scrollLeft
     await expect(dispatchWheel(item, { deltaY: 40 })).toBe(false)
-    await expect(menu.scrollLeft).toBe(room)
+    await expect(menu.scrollLeft).toBe(end)
     menu.scrollTo({ left: 0, behavior: 'instant' })
 
     // a sideways gesture and a pinch to zoom are left to the browser
