@@ -871,6 +871,8 @@ defineExpose({
     focusNext,
     /** Focus the previous focusable element */
     focusPrev,
+    /** Whether the dropdown is open */
+    expanded,
     /** The dropdown has custom position */
     customPosition: hasCustomPosition,
     /** True while `Esc` gives the focus back: a field that opens the dropdown on focus stays closed */
@@ -895,14 +897,14 @@ if (onItemAction) {
  * open over the view the item had opened unless each click called `hide`.
  * The focus, if it was on the item, goes back to the trigger as on `Esc`; one
  * the item moved elsewhere stays there. A nested menu closes the one it is
- * nested in too. A listbox leaves closing to the field that owns it, and
- * `keepOpen` keeps the dropdown open on an item as on a click outside.
+ * nested in too. A listbox or a grid leaves closing to the field that owns it,
+ * and `keepOpen` keeps the dropdown open on an item as on a click outside.
  */
 function onAction() {
     if (
         !expanded.value
         || props.keepOpen
-        || role.value === DropdownRole.listbox
+        || role.value !== DropdownRole.menu
     ) {
         return
     }
@@ -1165,7 +1167,7 @@ export default {
                 ref="listEl"
                 :tabindex="!expanded ? -1 : undefined"
                 :role="role"
-                :aria-labelledby="hasAriaLabelledby"
+                :aria-labelledby="hasAriaLabelledby ?? (attrs['aria-labelledby'] as string | undefined)"
                 class="vv-dropdown__list"
                 @mousedown="onMousedownList"
             >

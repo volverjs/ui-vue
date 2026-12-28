@@ -73,11 +73,44 @@ export async function labelsFromDefaultsTest({ canvasElement }: PlayAttributes) 
     await expect(await canvas.findByRole('button', { name: 'Masquer' })).toBeVisible()
     await expect(canvas.getByRole('button', { name: 'Reveal' })).toBeVisible()
 
-    // before the suggestions open: axe refuses the roles of their list
+    await userEvent.click(canvas.getByLabelText('History'))
+    await expect(await canvas.findByRole('button', { name: 'Rimuovi suggerimento' })).toBeVisible()
+
+    await expect(canvasElement).toHaveNoViolations()
+}
+
+/**
+ * The suggestions are a grid named as the field, a row each: the button that
+ * removes one is in a cell of its own, where the arrows reach it.
+ */
+export async function suggestionsRolesTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByLabelText('Fruit'))
+    const grid = await canvas.findByRole('grid', { name: 'Fruit' })
+    const rows = () => within(grid).getAllByRole('row')
+    await expect(rows()).toHaveLength(2)
+    const [apple, stored] = rows()
+    await expect(within(apple).getAllByRole('gridcell')).toHaveLength(1)
+    await expect(within(stored).getAllByRole('gridcell')).toHaveLength(2)
     await expect(canvasElement).toHaveNoViolations()
 
-    await userEvent.click(canvas.getByLabelText('History'))
-    await expect(await canvas.findByTitle('Rimuovi suggerimento')).toBeVisible()
+    // the line between two suggestions, which the style draws by role
+    await expect(getComputedStyle(apple).borderBottomWidth).toBe('1px')
+    await expect(getComputedStyle(stored).borderBottomWidth).toBe('0px')
+
+    // from a suggestion the arrows reach its button, and Enter removes it
+    stored.focus()
+    await userEvent.keyboard('{ArrowDown}')
+    const remove = within(stored).getByRole('button', { name: 'Remove suggestion' })
+    await waitFor(() => expect(remove).toHaveFocus())
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(rows()).toHaveLength(1))
+    await expect(localStorage.getItem('suggestions-roles')).toBe('[]')
+
+    // a field named by another element gives that name to the grid too
+    await userEvent.click(canvas.getByLabelText('Named elsewhere'))
+    await expect(await canvas.findByRole('grid', { name: 'Named elsewhere' })).toBeVisible()
+    await expect(canvasElement).toHaveNoViolations()
 }
 
 /** The clear action of a search comes and goes with the text. */

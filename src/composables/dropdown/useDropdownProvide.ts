@@ -68,11 +68,16 @@ export function useDropdownProvideItem({
 }: Omit<DropdownItemState, 'role'> & {
     role: Ref<`${DropdownRole}`>
 }) {
-    const itemRole = computed(() =>
-        role.value === DropdownRole.listbox
-            ? DropdownItemRole.option
-            : DropdownItemRole.presentation,
-    )
+    const itemRole = computed(() => {
+        switch (role.value) {
+            case DropdownRole.listbox:
+                return DropdownItemRole.option
+            case DropdownRole.grid:
+                return DropdownItemRole.row
+            default:
+                return DropdownItemRole.presentation
+        }
+    })
     provide(INJECTION_KEY_DROPDOWN_ITEM, {
         role: itemRole,
         ...others,

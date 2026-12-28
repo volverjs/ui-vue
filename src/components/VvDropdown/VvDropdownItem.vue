@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { VvDropdownItemProps } from '.'
+import { DropdownItemRole } from '../../constants'
 
 const props = defineProps(VvDropdownItemProps)
 
 const { role, expanded, onAction } = useInjectedDropdownItem()
 const element = ref(null)
-useDropdownProvideAction({ expanded, onAction })
+// a button in a row of a grid is a button, not an item of a menu
+if (role?.value !== DropdownItemRole.row) {
+    useDropdownProvideAction({ expanded, onAction })
+}
 const { focused } = useFocus(element)
 const { focused: focusedWithin } = useFocusWithin(element)
 

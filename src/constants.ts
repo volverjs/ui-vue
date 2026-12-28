@@ -66,11 +66,13 @@ export enum ActionRoles {
 export enum DropdownRole {
     listbox = 'listbox',
     menu = 'menu',
+    grid = 'grid',
 }
 
 export enum DropdownItemRole {
     option = 'option',
     presentation = 'presentation',
+    row = 'row',
 }
 
 export enum AlertRole {
