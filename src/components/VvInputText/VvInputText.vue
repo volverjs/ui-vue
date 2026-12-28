@@ -4,7 +4,7 @@ import type { InputHTMLAttributes, Ref } from 'vue'
 import type { InputType } from '../VvInputText'
 import { StorageSerializers } from '@vueuse/core'
 import { useIMask } from 'vue-imask'
-import { StorageType } from '../../constants'
+import { DropdownRole, StorageType } from '../../constants'
 import {
     getDateFromInputValue,
     getInputValueFromDate,
@@ -631,6 +631,16 @@ const hasSuggestions = computed(
     () =>
         allSuggestions.value.size > 0,
 )
+// The open suggestions are named as the field. Closed they are not: hidden, a
+// query by label found them next to the field
+const suggestionsName = computed(() =>
+    suggestionsDropdownEl.value?.expanded
+        ? {
+                'aria-label': props.ariaLabel || props.label,
+                'aria-labelledby': props.ariaLabelledby || undefined,
+            }
+        : undefined,
+)
 function onSuggestionSelect(suggestion: SuggestionValue) {
     localModelValue.value = suggestion
     suggestionsDropdownEl.value?.hide()
@@ -955,35 +965,44 @@ export default {
                 <slot name="invalid" v-bind="hintSlotScope" />
             </template>
         </HintSlot>
+        <!-- a grid: an option of a listbox cannot hold the button that removes it -->
         <VvDropdown
             v-if="hasSuggestions"
             ref="suggestionsDropdownEl"
+            v-bind="suggestionsName"
+            :role="DropdownRole.grid"
             :reference="wrapperEl"
             :autofocus-first="false"
             :trigger-width="true"
             :top-layer="propsDefaults.topLayer"
         >
             <template #items>
+                <!-- the class draws the line that the style gives to an option by its role -->
                 <VvDropdownOption
-                    v-for="value in filteredSuggestions"
+                    v-for="(value, index) in filteredSuggestions"
                     :key="String(value)"
+                    :class="{ 'vv-dropdown__item-not-last': index < filteredSuggestions.length - 1 }"
                     @click.stop="onSuggestionSelect(value)"
                 >
-                    <div class="flex-1">
+                    <div class="flex-1" role="gridcell">
                         <slot name="suggestion" v-bind="{ value }">
                             {{ value }}
                         </slot>
                     </div>
-                    <button
+                    <div
                         v-if="allSuggestions.get(value)?.isFromStorage && hasIconRemoveSuggestion"
-                        type="button"
-                        tabindex="-1"
-                        class="cursor-pointer"
-                        :title="propsDefaults.labelRemoveSuggestion"
-                        @click.stop="onSuggestionRemove(value)"
+                        role="gridcell"
                     >
-                        <VvIcon v-bind="hasIconRemoveSuggestion" />
-                    </button>
+                        <button
+                            type="button"
+                            tabindex="-1"
+                            class="cursor-pointer"
+                            :title="propsDefaults.labelRemoveSuggestion"
+                            @click.stop="onSuggestionRemove(value)"
+                        >
+                            <VvIcon v-bind="hasIconRemoveSuggestion" />
+                        </button>
+                    </div>
                 </VvDropdownOption>
             </template>
         </VvDropdown>

@@ -151,6 +151,9 @@ over the network at runtime. Do not use it in a design-system project unless the
 prefer the bundled names or a custom collection generated with the package's `generate-icons` bin
 (see `src/components/VvIcon/README.md`).
 
+`src` (a URL) and `svg` (a string) draw an icon of your own and register it under `name`: an icon that
+changes on the page needs a new `name` with the new `src` or `svg`.
+
 ## 6. Core patterns
 
 ### Links and buttons: VvAction decides the tag
@@ -257,7 +260,10 @@ Set `quiet` for every combobox with the plugin, `defaults: { VvCombobox: { dropd
 
 The first `VvAction`/`VvButton` inside the default slot registers itself as the Floating UI
 reference and gets `aria-expanded`. Menus use `VvDropdownAction` (an action, so `to`/`href` work);
-listboxes use `VvDropdownOption` with `role="listbox"`.
+listboxes use `VvDropdownOption` with `role="listbox"`. An option of a listbox cannot hold a button of
+its own: use `role="grid"` then, where a `VvDropdownOption` is a `row`, and put its content and the
+button in two elements with `role="gridcell"`. Give every row but the last the class
+`vv-dropdown__item-not-last`, which draws the line between two entries.
 
 ```vue
 <VvDropdown v-model="open" placement="bottom-end" top-layer>

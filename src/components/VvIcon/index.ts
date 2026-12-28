@@ -41,7 +41,8 @@ export type VvIconProps = {
      */
     prefix?: IconPrefix | string
     /**
-     * Url remote SVG icon
+     * Url remote SVG icon, registered under `name`: another `src` needs
+     * another `name`
      */
     src?: string
     horizontalFlip?: boolean
@@ -75,7 +76,8 @@ export type VvIconProps = {
      */
     onLoad?: (icon: IconifyIcon) => void
     /**
-     * SVG icon string
+     * SVG icon string, registered under `name`: another `svg` needs another
+     * `name`
      */
     svg?: string
     /**

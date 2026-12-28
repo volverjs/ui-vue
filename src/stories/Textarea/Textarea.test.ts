@@ -87,13 +87,14 @@ export async function defaultTest({ canvasElement, args }: PlayAttributes) {
 
 export async function labelsFromDefaultsTest({ canvasElement }: PlayAttributes) {
     const canvas = within(canvasElement)
-    const textarea = await canvas.findByLabelText('History')
+    await userEvent.click(await canvas.findByLabelText('History'))
+    // the suggestions are a grid named as the field, as in `VvInputText`
+    const grid = await canvas.findByRole('grid', { name: 'History' })
+    await expect(within(grid).getAllByRole('gridcell')).toHaveLength(2)
+    await expect(within(grid).getByRole('button', { name: 'Rimuovi suggerimento' })).toBeVisible()
 
-    // before the suggestions open: axe refuses the roles of their list
+    // check accessibility
     await expect(canvasElement).toHaveNoViolations()
-
-    await userEvent.click(textarea)
-    await expect(await canvas.findByTitle('Rimuovi suggerimento')).toBeVisible()
 }
 
 export async function debouncedTest({ canvasElement, args }: PlayAttributes) {
