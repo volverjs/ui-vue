@@ -11,6 +11,14 @@ const emit = defineEmits(VvButtonEvents)
 
 const attrs = useAttrs() as Record<string, unknown>
 const slots = useSlots()
+
+// props merged with volver defaults (now only for the loading label)
+const propsDefaults = useDefaults<typeof VvButtonProps>(
+    'VvButton',
+    VvButtonProps,
+    props,
+)
+
 // data
 const {
     id,
@@ -158,8 +166,8 @@ export default {
                         class="vv-button__loading-icon"
                         :name="loadingIcon"
                     />
-                    <span v-if="loadingLabel" class="vv-button__label">
-                        {{ loadingLabel }}
+                    <span v-if="propsDefaults.loadingLabel" class="vv-button__label">
+                        {{ propsDefaults.loadingLabel }}
                     </span>
                 </slot>
             </template>

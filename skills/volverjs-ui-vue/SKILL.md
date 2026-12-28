@@ -412,9 +412,9 @@ app.use(VolverPlugin, {
 `defaults` are baked into the prop definitions of components registered through `components` and
 `aliases`. The form components (`VvInputText`, `VvTextarea`, `VvSelect`, `VvCombobox`, `VvCheckbox`,
 `VvRadio`, the two groups, `VvInputFile`, `VvInputRange`) also read them at runtime, so their
-defaults work with explicit imports and auto-import too, and so do `labelClose` of `VvDialog` and
-`closeLabel` of `VvAlert`; for `VvButton`, the other props of `VvDialog` and `VvAlert` and the rest
-they apply only to globally registered components. The instance is available as `$vv` in templates.
+defaults work with explicit imports and auto-import too, and so do `labelClose` of `VvDialog`,
+`closeLabel` of `VvAlert` and `loadingLabel` of `VvButton`; for the other props of these three and
+the rest they apply only to globally registered components. The instance is available as `$vv` in templates.
 
 ## 8. Composables (`@volverjs/ui-vue/composables`)
 

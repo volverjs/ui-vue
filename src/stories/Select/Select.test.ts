@@ -146,6 +146,20 @@ export async function clearActionTest({ canvasElement }: PlayAttributes) {
     await inBothThemes(() => expect(element).toHaveNoViolations())
 }
 
+/** Of a select, and of a combobox. */
+export async function labelsFromDefaultsTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole('button', { name: 'Svuota' })).toBeVisible()
+
+    await userEvent.click(canvas.getByTestId('language'))
+    await expect(await canvas.findByRole('button', { name: 'Vider' })).toBeVisible()
+
+    // a label set on the field wins
+    await expect(canvas.getByRole('button', { name: 'Reset' })).toBeVisible()
+
+    await expect(canvas.getByTestId('element')).toHaveNoViolations()
+}
+
 /**
  * Under `quiet` a checked option of a multiple select takes the neutral surface
  * of `--color-surface-1` and a medium weight, instead of the brand surface.

@@ -78,6 +78,21 @@ export async function defaultTest(
     await expect(element).toHaveNoViolations()
 }
 
+export async function labelsFromDefaultsTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole('button', { name: 'Caricamento' })).toBeVisible()
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Language' }))
+    await expect(await canvas.findByRole('button', { name: 'Chargement' })).toBeVisible()
+
+    // a label set on the button wins, an empty one included
+    await expect(canvas.getByRole('button', { name: 'Saving' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Icon alone' })).toHaveTextContent(/^$/)
+
+    // accessibility
+    await expect(canvas.getByTestId('element')).toHaveNoViolations()
+}
+
 /**
  * A button whose `pressed` follows a state of the page, as the toggle of a
  * header: `aria-pressed` reads `"false"`, `"true"`, then `"false"` again.
