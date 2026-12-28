@@ -2,12 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.0.41] - 2026-12-27
+## [0.0.41] - 2026-12-28
 
 ### Fixed
 
 - On a phone the list of a `VvCombobox` with `searchable` ends above the on-screen keyboard. With the `mobile` modifier, the default, it covers the page: its last options and the "Close" button were under the keyboard, and a finger that scrolled on took the page behind with it, and the search out of sight. It opened too high, with no search in sight, when the keyboard was open already for another field. A `VvDropdown` above a trigger the keyboard covers moves up too. The `OnScreenKeyboard` story of `Combobox` and `OnScreenKeyboardOnTrigger` of `Dropdown` fail without the fix.
 - On an iPhone "Done" on the keyboard leaves the list of a `VvCombobox` open, with more options in sight and the focus in the field. "Done" takes the focus out of the search to hide the keyboard, and the list closed with it.
+- A `VvDropdown` whose `size` is turned off after it was opened leaves its height and its width to the stylesheet. It kept the last `max-height` and `max-width` that `size` had given it, so a long list stayed as high as the room it had then. The `SizeOff` and `SizeOffOnScreenKeyboard` stories of `Dropdown` turn it off with the list open; both fail without the fix.
 
 ## [0.0.40] - 2026-12-27
 

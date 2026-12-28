@@ -37,6 +37,8 @@ import {
     shadowRootTest,
     shiftTabOutTest,
     sizeApplyTest,
+    sizeOffOnScreenKeyboardTest,
+    sizeOffTest,
     tabOutInShadowRootTest,
     tabOutTest,
     topLayerExpandedOnMountTest,
@@ -565,6 +567,51 @@ export const SizeApply: Story = {
 		`,
     }),
     play: sizeApplyTest,
+}
+
+/**
+ * `size` turned off while the dropdown is open leaves its height and its width
+ * to the stylesheet.
+ */
+export const SizeOff: Story = {
+    args: {
+        ...defaultArgs,
+        strategy: 'fixed',
+        flip: false,
+        keepOpen: true,
+    },
+    parameters: containedInDocs,
+    render: args => ({
+        components: { VvDropdown, VvDropdownAction, VvButton },
+        setup() {
+            return { args, size: ref(true) }
+        },
+        template: /* html */ `
+			<div data-testId="wrapper" style="position: fixed; inset-inline: 16px; top: 16px">
+				<vv-dropdown v-bind="args" :size="size">
+					<vv-button data-testId="trigger" label="Toggle dropdown" />
+					<template #items>
+						<vv-dropdown-action v-for="index in 40" :key="index">
+							Action {{ index }}
+						</vv-dropdown-action>
+					</template>
+				</vv-dropdown>
+				<vv-button data-testId="size-off" label="Turn size off" modifiers="secondary" @click="size = false" />
+			</div>
+		`,
+    }),
+    play: sizeOffTest,
+}
+
+/** The same on a phone, where the dropdown covers the page. */
+export const SizeOffOnScreenKeyboard: Story = {
+    ...SizeOff,
+    args: {
+        ...SizeOff.args,
+        modifiers: 'mobile',
+    },
+    globals: { viewport: { value: 'mobile1' } },
+    play: sizeOffOnScreenKeyboardTest,
 }
 
 // `aria-hidden="false"` hides nothing: Escape still gives the trigger the focus
