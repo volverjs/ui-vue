@@ -29,6 +29,7 @@ import {
     focusOnHoverTouchTest,
     keyboardTest,
     lowDialogTest,
+    onScreenKeyboardTest,
     pressInDropdownSlotsTest,
     pressOnMobileBackdropTest,
     scrollbarInDialogTest,
@@ -628,6 +629,20 @@ export const PressOnMobileBackdrop: Story = {
     ...Default,
     globals: { viewport: { value: 'mobile1' } },
     play: pressOnMobileBackdropTest,
+}
+
+/**
+ * The list that covers the page of a phone ends above the on-screen keyboard,
+ * and "Done" on the keyboard leaves it open.
+ */
+export const OnScreenKeyboard: Story = {
+    ...PressOnMobileBackdrop,
+    args: {
+        ...defaultArgs,
+        searchable: true,
+        options: Array.from({ length: 30 }, (_, index) => `Option ${index + 1}`),
+    },
+    play: onScreenKeyboardTest,
 }
 
 /**

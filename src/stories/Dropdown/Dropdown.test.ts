@@ -2,6 +2,7 @@ import type { PlayAttributes } from '@/test/types'
 import { fireEvent, userEvent, waitFor, within } from 'storybook/test'
 import { expect } from '@/test/expect'
 import { hasBrowserKeys, press, requestClose, tab } from '@/test/keyboard'
+import { showOnScreenKeyboard } from '@/test/onScreenKeyboard'
 import { sleep } from '@/test/sleep'
 
 export async function defaultTest({ canvasElement }: PlayAttributes) {
@@ -165,6 +166,42 @@ export async function longListNearViewportBottomTest({
     await userEvent.click(trigger)
     await waitFor(() => expectBelow(dropdown, trigger))
     await expect(list.clientHeight).toBeGreaterThan(160)
+}
+
+/**
+ * The on-screen keyboard covers the trigger, and most of the dropdown above it:
+ * the dropdown moves up to end above the keyboard, and back with it gone.
+ */
+export async function onScreenKeyboardOnTriggerTest({
+    canvasElement,
+}: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const wrapper = await canvas.findByTestId('wrapper')
+    const trigger = await canvas.findByTestId('trigger')
+    const dropdown = getDropdown(wrapper) as HTMLElement
+
+    await userEvent.click(trigger)
+    await waitFor(() => expectAbove(dropdown, trigger))
+    await sleep(300)
+    const sight = trigger.getBoundingClientRect().top - 100
+    const hideKeyboard = showOnScreenKeyboard(sight)
+    try {
+        // not with `waitFor`, which reads the dropdown between its new height
+        // and its new place too
+        await sleep(300)
+        const { top, bottom } = dropdown.getBoundingClientRect()
+        await expect(bottom).toBeLessThanOrEqual(sight)
+        await expect(top).toBeGreaterThanOrEqual(0)
+        await expect(bottom - top).toBeGreaterThan(sight - 30)
+        await expect(dropdown).toHaveNoViolations()
+    } finally {
+        hideKeyboard()
+    }
+    await sleep(300)
+    await expect(dropdown.getBoundingClientRect().bottom).toBeCloseTo(
+        trigger.getBoundingClientRect().top - 5,
+        0,
+    )
 }
 
 export async function reopenAfterResizeTest({
@@ -413,6 +450,63 @@ export async function sizeApplyTest({ canvasElement }: PlayAttributes) {
     await waitFor(() => expect(room).toHaveTextContent(/^\d+$/))
     const dropdown = canvasElement.querySelector('.vv-dropdown') as HTMLElement
     await waitFor(() => expect(dropdown.offsetWidth).toBe(320))
+}
+
+/**
+ * The list is as high as the room below the trigger, and as its items once
+ * `size` is off.
+ */
+export async function sizeOffTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const dropdown = getDropdown(await canvas.findByTestId('wrapper')) as HTMLElement
+    const list = getList(dropdown)
+
+    await userEvent.click(await canvas.findByTestId('trigger'))
+    await waitFor(() =>
+        expect(list.scrollHeight).toBeGreaterThan(list.clientHeight + 1),
+    )
+    await expect(dropdown.style.maxWidth).not.toBe('')
+
+    // both at once: the dropdown is being placed, with `size`, as it goes off
+    window.dispatchEvent(new Event('resize'))
+    canvas.getByTestId('size-off').click()
+    await sleep(300)
+    await expect(dropdown).toBeVisible()
+    await expectNotSquashed(dropdown)
+    await expect(dropdown.style.maxWidth).toBe('')
+    await expect(dropdown).toHaveNoViolations()
+}
+
+/**
+ * `size` goes off with the on-screen keyboard open, on a dropdown that covers
+ * the page: with the keyboard gone it covers the page again.
+ */
+export async function sizeOffOnScreenKeyboardTest({
+    canvasElement,
+}: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const dropdown = getDropdown(await canvas.findByTestId('wrapper')) as HTMLElement
+    const pageHeight = document.documentElement.clientHeight
+
+    await userEvent.click(await canvas.findByTestId('trigger'))
+    // the list has slid into place
+    await sleep(500)
+    await expect(dropdown.getBoundingClientRect().bottom).toBe(pageHeight)
+    const hideKeyboard = showOnScreenKeyboard(300, 100)
+    try {
+        await sleep(300)
+        await expect(dropdown.getBoundingClientRect().top).toBe(100)
+        await expect(dropdown.getBoundingClientRect().bottom).toBeLessThanOrEqual(400)
+        await userEvent.click(canvas.getByTestId('size-off'))
+        await sleep(100)
+    } finally {
+        hideKeyboard()
+    }
+    await sleep(300)
+    await expect(dropdown).toBeVisible()
+    await expect(dropdown.getBoundingClientRect().top).toBe(0)
+    await expect(dropdown.getBoundingClientRect().bottom).toBe(pageHeight)
+    await expect(dropdown).toHaveNoViolations()
 }
 
 /**

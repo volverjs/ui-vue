@@ -12,6 +12,7 @@ import {
     arrow,
     autoPlacement,
     autoUpdate,
+    detectOverflow,
     flip,
     offset,
     shift,
@@ -80,6 +81,20 @@ const hasStrategy = computed(() => {
 
 // ref to store the value of css-var "--dropdown-custom-position"
 const hasCustomPosition = ref(false)
+
+/**
+ * What the on-screen keyboard leaves in sight of the page, when it is open and
+ * the dropdown covers the page, as with the `mobile` and `dialog` modifiers. A
+ * stylesheet may place a dropdown elsewhere: next to its trigger it is not
+ * `fixed`, and moves with the page.
+ */
+function getSight() {
+    return hasCustomPosition.value
+        && isOnScreenKeyboardOpen()
+        && getComputedStyle(floatingEl.value).position === 'fixed'
+        ? globalThis.visualViewport
+        : undefined
+}
 
 // observe dropdown style for "--dropdown-custom-position" css var to disable floating-ui
 onMounted(() => {
@@ -245,6 +260,18 @@ const middleware = computed<Middleware[]>(() => {
         )
     }
 
+    // the on-screen keyboard may cover the trigger, and the dropdown above it
+    toReturn.push({
+        name: 'aboveKeyboard',
+        async fn(state) {
+            if (!state.placement.startsWith('top') || !isOnScreenKeyboardOpen()) {
+                return {}
+            }
+            const { bottom } = await detectOverflow(state, { padding })
+            return { y: state.y - Math.max(0, bottom) }
+        },
+    })
+
     if (props.size) {
         // on the element and not through the template, so that "size" measures
         // the capped dropdown right away and places it on its real height
@@ -259,15 +286,23 @@ const middleware = computed<Middleware[]>(() => {
         }) => {
             const scroll = keptScroll
             keptScroll = undefined
-            if (isEmpty(rects.floating) || hasCustomPosition.value) {
+            // "size" may go off during the pass, and what it wrote with it
+            if (!props.size || isEmpty(rects.floating)) {
                 return
             }
             const { style } = elements.floating as HTMLElement
-            // as wide as the trigger, past the room left if need be
-            style.maxWidth = getTriggerWidth(rects)
-                ? ''
-                : `${Math.max(0, availableWidth)}px`
-            style.maxHeight = `${Math.max(0, availableHeight)}px`
+            if (hasCustomPosition.value) {
+                const sight = getSight()
+                style.maxHeight = sight ? `${sight.height}px` : ''
+                style.marginTop = sight ? `${sight.offsetTop}px` : ''
+            } else {
+                style.marginTop = ''
+                // as wide as the trigger, past the room left if need be
+                style.maxWidth = getTriggerWidth(rects)
+                    ? ''
+                    : `${Math.max(0, availableWidth)}px`
+                style.maxHeight = `${Math.max(0, availableHeight)}px`
+            }
             if (scroll) {
                 listEl.value?.scrollTo(scroll)
             }
@@ -324,6 +359,18 @@ watch(
     (value) => {
         if (!value && floatingEl.value) {
             floatingEl.value.style.width = ''
+        }
+    },
+)
+// and what "size" gave it, once "size" is off
+watch(
+    () => props.size,
+    (value) => {
+        if (!value && floatingEl.value) {
+            const { style } = floatingEl.value
+            style.maxHeight = ''
+            style.maxWidth = ''
+            style.marginTop = ''
         }
     },
 )
@@ -524,6 +571,46 @@ useEventListener(
         }
     },
     { passive: true },
+)
+/**
+ * With the on-screen keyboard open the page behind a dropdown that covers it
+ * can always scroll, and took the dropdown out of sight: a finger that moves up
+ * or down scrolls the list, or nothing.
+ */
+let finger: { x: number, y: number, delta: number, isSideways?: boolean } | undefined
+useEventListener(
+    floatingEl,
+    'touchstart',
+    (e: TouchEvent) => {
+        const [{ clientX: x, clientY: y }] = e.touches
+        finger = { x, y, delta: 0 }
+    },
+    { passive: true },
+)
+useEventListener(
+    () => (expanded.value ? floatingEl.value : undefined),
+    'touchmove',
+    (e: TouchEvent) => {
+        if (!finger) {
+            return
+        }
+        const [{ clientX, clientY }] = e.touches
+        finger.isSideways ??= Math.abs(finger.x - clientX) > Math.abs(finger.y - clientY)
+        // the way it moves now: it may turn back before it leaves
+        finger.delta = finger.y - clientY || finger.delta
+        finger.y = clientY
+        if (
+            e.cancelable
+            // a pinch zooms the page
+            && e.touches.length === 1
+            && !finger.isSideways
+            && getSight()
+            && !scrollsBlockInside(e, finger.delta)
+        ) {
+            e.preventDefault()
+        }
+    },
+    { passive: false },
 )
 
 // aria

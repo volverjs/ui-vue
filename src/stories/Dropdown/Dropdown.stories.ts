@@ -27,6 +27,7 @@ import {
     keyboardNavigationTest,
     longListNearViewportBottomTest,
     noResizeObserverLoopTest,
+    onScreenKeyboardOnTriggerTest,
     pressOnMobileBackdropTest,
     pressOnOptgroupInShadowRootTest,
     pressOnOptgroupTest,
@@ -36,6 +37,8 @@ import {
     shadowRootTest,
     shiftTabOutTest,
     sizeApplyTest,
+    sizeOffOnScreenKeyboardTest,
+    sizeOffTest,
     tabOutInShadowRootTest,
     tabOutTest,
     topLayerExpandedOnMountTest,
@@ -336,6 +339,15 @@ export const LongListNearViewportBottom: Story = {
 }
 
 /**
+ * The on-screen keyboard of a phone covers the trigger: the dropdown above it
+ * ends above the keyboard, and goes back to the trigger with it gone.
+ */
+export const OnScreenKeyboardOnTrigger: Story = {
+    ...LongListNearViewportBottom,
+    play: onScreenKeyboardOnTriggerTest,
+}
+
+/**
  * A list with no room on either side opens capped. The container then grows,
  * and the dropdown opens again at the height of its items, above the trigger.
  */
@@ -555,6 +567,51 @@ export const SizeApply: Story = {
 		`,
     }),
     play: sizeApplyTest,
+}
+
+/**
+ * `size` turned off while the dropdown is open leaves its height and its width
+ * to the stylesheet.
+ */
+export const SizeOff: Story = {
+    args: {
+        ...defaultArgs,
+        strategy: 'fixed',
+        flip: false,
+        keepOpen: true,
+    },
+    parameters: containedInDocs,
+    render: args => ({
+        components: { VvDropdown, VvDropdownAction, VvButton },
+        setup() {
+            return { args, size: ref(true) }
+        },
+        template: /* html */ `
+			<div data-testId="wrapper" style="position: fixed; inset-inline: 16px; top: 16px">
+				<vv-dropdown v-bind="args" :size="size">
+					<vv-button data-testId="trigger" label="Toggle dropdown" />
+					<template #items>
+						<vv-dropdown-action v-for="index in 40" :key="index">
+							Action {{ index }}
+						</vv-dropdown-action>
+					</template>
+				</vv-dropdown>
+				<vv-button data-testId="size-off" label="Turn size off" modifiers="secondary" @click="size = false" />
+			</div>
+		`,
+    }),
+    play: sizeOffTest,
+}
+
+/** The same on a phone, where the dropdown covers the page. */
+export const SizeOffOnScreenKeyboard: Story = {
+    ...SizeOff,
+    args: {
+        ...SizeOff.args,
+        modifiers: 'mobile',
+    },
+    globals: { viewport: { value: 'mobile1' } },
+    play: sizeOffOnScreenKeyboardTest,
 }
 
 // `aria-hidden="false"` hides nothing: Escape still gives the trigger the focus

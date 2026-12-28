@@ -156,9 +156,12 @@ function onMousedownWrapper(e: MouseEvent) {
  * another reason, as the click of that button, is let go.
  */
 let isControlPressed = false
+/** True from a press anywhere on the page to its end. */
+let isPressed = false
 useEventListener(
     ['pointerdown', 'pointercancel', 'mousedown', 'mouseup', 'keydown'],
     (e: Event) => {
+        isPressed = e.type === 'pointerdown' || e.type === 'mousedown'
         const isInside
             = expanded.value
                 && e.composedPath().includes(wrapperEl.value as EventTarget)
@@ -173,6 +176,19 @@ useEventListener(
     { capture: true, passive: true },
 )
 useEventListener(wrapperEl, 'focusout', (e: FocusEvent) => {
+    // "Done" on the keyboard of an iPhone hides it by taking the focus out of
+    // the search, to nothing, and the list closed. The field takes the focus and
+    // needs no keyboard: the list stays open, with more items in sight
+    if (
+        !isPressed
+        && !e.relatedTarget
+        && e.target === inputSearchEl.value
+        && expanded.value
+        && isOnScreenKeyboardOpen()
+    ) {
+        focusField()
+        return
+    }
     if (!isControlPressed) {
         return
     }
