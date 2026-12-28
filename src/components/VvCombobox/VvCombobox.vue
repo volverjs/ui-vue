@@ -1001,7 +1001,7 @@ export default {
                     <!-- a press on it leaves the focus in the open list, which closed -->
                     <VvInputClearAction
                         v-if="isUnselectable && isDirty && propsDefaults.showClearAction" input-type="select"
-                        :label="labelClear" :icon="iconClear" @mousedown.prevent @clear="onClear"
+                        :label="propsDefaults.labelClear" :icon="iconClear" @mousedown.prevent @clear="onClear"
                     />
                     <div v-if="$slots.after" class="vv-select__input-after">
                         <!-- @slot Slot after input -->
