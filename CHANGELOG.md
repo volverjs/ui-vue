@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
-- The clear action of a `VvCombobox` and of a `VvSelect` takes `labelClear` from the `defaults` of the plugin, and a `VvButton` with `loading` takes `loadingLabel`: 0.0.42 left these two out. They read their own props alone, so an application in another language had "Clear" read out by a screen reader, and "Loading..." in sight on every button that did not set its own label. A label set on the component wins, an empty one included. The other props of `VvButton` take the `defaults` as before, only where the plugin registers the component. The `LabelsFromDefaults` stories of `Combobox`, `Select` and `Button` fail without the fix.
+- The clear action of a `VvCombobox` and of a `VvSelect` takes `labelClear` from the `defaults` of the plugin, and a `VvButton` with `loading` takes `loadingLabel`: 0.0.42 left these two out. They read their own props alone, so an application in another language had "Clear" read out by a screen reader, and "Loading..." in sight on every button that did not set its own label. A label set on the component wins, an empty one included; one equal to the text of the library, as "Clear", counts as not set, as for all the `defaults`. The other props of `VvButton` take the `defaults` as before, only where the plugin registers the component. The `LabelsFromDefaults` stories of `Combobox`, `Select` and `Button` fail without the fix.
 
 ## [0.0.42] - 2026-12-28
 
