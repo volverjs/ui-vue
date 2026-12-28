@@ -316,11 +316,14 @@ export async function defaultMaxTest({ canvasElement, args }: PlayAttributes) {
 
     // until it is focused an empty date input is drawn as text
     await expect(input).toBeClicked()
-    await expect(input).toHaveProperty('type', args.type)
+    await expect(input).toHaveAttribute('type', args.type)
 
-    // a six digit year is a valid value for the browser, only a max rejects it
-    input.value = yearOverflow[args.type as InputType] as string
-    await expect(input.validity.rangeOverflow).toBe(true)
+    // a six digit year is a valid value for the browser, only a max rejects
+    // it. Firefox has no month and week fields: there they are text
+    if (input.type === args.type) {
+        input.value = yearOverflow[args.type as InputType] as string
+        await expect(input.validity.rangeOverflow).toBe(true)
+    }
 
     await expect(element).toHaveNoViolations()
 }

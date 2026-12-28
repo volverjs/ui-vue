@@ -61,6 +61,11 @@ export async function tab(shift = false, to?: HTMLElement) {
  * `CloseWatcher` or a `<dialog>` can close. It needs `hasBrowserKeys`.
  */
 export async function requestClose() {
+    // a dropdown just opened takes the request once it is drawn, as the second
+    // frame finds it: in Firefox the key came before
+    await new Promise(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    )
     globalThis.addEventListener(
         'keydown',
         event => event.stopImmediatePropagation(),
