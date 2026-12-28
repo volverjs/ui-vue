@@ -2,11 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.0.42] - 2026-12-28
 
 ### Fixed
 
 - The buttons in a `VvInputText`, to show and hide a password, to step a number and to clear a search, take their labels and icons from the `defaults` of the plugin, as `loadingLabel` does, and follow them when they change with the language of the application. They read the props of the field alone, once, so an application in another language had "Show password" read out by a screen reader unless each field set `labelShowPassword`. The `LabelsFromDefaults` story of `InputText` changes the language of a field; it fails without the fix.
+- The close button of a `VvDialog` takes `labelClose` from the `defaults` of the plugin, for its name and for its tooltip, and the one of a `VvAlert` takes `closeLabel`. So do the buttons of a `VvInputFile`, with `labelAdd`, `labelReplace`, `labelDownload` and `labelRemove`, and the one that removes a suggestion of a `VvInputText` or of a `VvTextarea`, with `labelRemoveSuggestion`. They read their own props alone, so an application in another language had "Close" on every dialog that did not set `labelClose`. The other props of `VvDialog` and `VvAlert` take the `defaults` as before, only where the plugin registers the component. The `LabelsFromDefaults` stories of `Dialog`, `Alert`, `InputFile` and `Textarea`, and the one of `InputText`, fail without the fix.
 
 ## [0.0.41] - 2026-12-28
 

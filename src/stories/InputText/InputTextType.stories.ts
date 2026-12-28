@@ -147,9 +147,12 @@ export const LabelsFromDefaults: Story = {
                         labelStepUp: 'Aumenta',
                         labelStepDown: 'Diminuisci',
                         labelClear: 'Svuota',
+                        labelRemoveSuggestion: 'Rimuovi suggerimento',
                     },
                 }
             }
+            // stored before the field mounts and reads it
+            localStorage.setItem('input-text-labels-from-defaults', '["Lorem"]')
             return { french, search: ref('Lorem') }
         },
         template: /* html */ `
@@ -158,6 +161,7 @@ export const LabelsFromDefaults: Story = {
             <vv-input-text type="number" name="number" label="Number" />
             <vv-input-text v-model="search" type="search" name="search" label="Search" />
             <button type="button" data-testid="language" @click="french = true">Language</button>
+            <vv-input-text type="text" name="history" label="History" storage-key="input-text-labels-from-defaults" />
         `,
     }),
     play: labelsFromDefaultsTest,

@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import VvTextarea from '@/components/VvTextarea/VvTextarea.vue'
+import { INJECTION_KEY_VOLVER } from '@/constants'
+import { Volver } from '@/Volver'
 import { argTypes, defaultArgs } from './Textarea.settings'
-import { defaultTest } from './Textarea.test'
+import { defaultTest, labelsFromDefaultsTest } from './Textarea.test'
 
 const meta: Meta<typeof VvTextarea> = {
     title: 'Components/Textarea',
@@ -104,4 +106,32 @@ export const Resizable: Story = {
         ...Default.args,
         resizable: true,
     },
+}
+
+/**
+ * The button that removes a suggestion takes its label from the `defaults` of
+ * the plugin.
+ */
+export const LabelsFromDefaults: Story = {
+    render: () => ({
+        components: { VvTextarea },
+        setup() {
+            provide(
+                INJECTION_KEY_VOLVER,
+                new Volver({
+                    defaults: {
+                        VvTextarea: { labelRemoveSuggestion: 'Rimuovi suggerimento' },
+                    },
+                }),
+            )
+            // stored before the field mounts and reads it
+            localStorage.setItem('textarea-labels-from-defaults', '["Lorem"]')
+        },
+        template: /* html */ `
+			<div style="min-height: 240px">
+				<vv-textarea name="history" label="History" storage-key="textarea-labels-from-defaults" />
+			</div>
+		`,
+    }),
+    play: labelsFromDefaultsTest,
 }

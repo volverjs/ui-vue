@@ -6,6 +6,13 @@ const props = defineProps(VvAlertProps)
 
 const emit = defineEmits(VvAlertEvents)
 
+// props merged with volver defaults (now only for labels)
+const propsDefaults = useDefaults<typeof VvAlertProps>(
+    'VvAlert',
+    VvAlertProps,
+    props,
+)
+
 const { hasProps, hasTitleId, hasIcon, close } = useVvAlert(props, emit)
 defineExpose({
     /** Close the alert */
@@ -77,7 +84,7 @@ export default {
                     v-if="dismissable || autoClose"
                     class="vv-alert__close"
                     type="button"
-                    :aria-label="closeLabel"
+                    :aria-label="propsDefaults.closeLabel"
                     @click.stop="close"
                 >
                     <div class="vv-alert__close-mask" />

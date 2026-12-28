@@ -85,6 +85,12 @@ export async function defaultTest({ canvasElement, args }: PlayAttributes) {
     await expect(element).toHaveNoViolations()
 }
 
+export async function labelsFromDefaultsTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByLabelText('History'))
+    await expect(await canvas.findByTitle('Rimuovi suggerimento')).toBeVisible()
+}
+
 export async function debouncedTest({ canvasElement, args }: PlayAttributes) {
     const storageKey = args.storageKey as string
     localStorage.removeItem(storageKey)

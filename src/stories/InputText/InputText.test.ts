@@ -72,6 +72,9 @@ export async function labelsFromDefaultsTest({ canvasElement }: PlayAttributes) 
     await userEvent.click(canvas.getByTestId('language'))
     await expect(await canvas.findByRole('button', { name: 'Masquer' })).toBeVisible()
     await expect(canvas.getByRole('button', { name: 'Reveal' })).toBeVisible()
+
+    await userEvent.click(canvas.getByLabelText('History'))
+    await expect(await canvas.findByTitle('Rimuovi suggerimento')).toBeVisible()
 }
 
 /** The clear action of a search comes and goes with the text. */

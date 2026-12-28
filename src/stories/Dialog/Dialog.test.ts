@@ -273,6 +273,25 @@ export async function keepOpenEscapeKeepAliveTest({ canvasElement }: PlayAttribu
     await expect(element).toHaveNoViolations()
 }
 
+export async function labelsFromDefaultsTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const element = await canvas.findByTestId('element')
+    const closeButton = await within(element).findByRole('button', { name: 'Chiudi' })
+    await expect(closeButton).toHaveAttribute('title', 'Chiudi')
+
+    await userEvent.click(within(element).getByTestId('language'))
+    await waitFor(() => expect(closeButton).toHaveAttribute('aria-label', 'Fermer'))
+    await expect(closeButton).toHaveAttribute('title', 'Fermer')
+
+    // a label set on the dialog wins
+    const ownButton = canvas.getByTestId('own').getElementsByClassName('vv-dialog__close')[0]
+    await expect(ownButton).toHaveAttribute('aria-label', 'Dismiss')
+    await expect(ownButton).toHaveAttribute('title', 'Dismiss')
+
+    // check accessibility
+    await expect(element).toHaveNoViolations()
+}
+
 export async function reopenOnCloseTest({ canvasElement }: PlayAttributes) {
     const element = await within(canvasElement).findByTestId('element') as HTMLDialogElement
     const model = within(canvasElement).getByTestId('model')
