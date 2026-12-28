@@ -361,6 +361,18 @@ watch(
         }
     },
 )
+// and what "size" gave it, once "size" is off
+watch(
+    () => props.size,
+    (value) => {
+        if (!value && floatingEl.value) {
+            const { style } = floatingEl.value
+            style.maxHeight = ''
+            style.maxWidth = ''
+            style.marginTop = ''
+        }
+    },
+)
 
 // placement
 const side = computed(

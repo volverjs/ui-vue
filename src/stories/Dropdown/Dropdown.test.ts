@@ -453,6 +453,61 @@ export async function sizeApplyTest({ canvasElement }: PlayAttributes) {
 }
 
 /**
+ * The list is as high as the room below the trigger, and as its items once
+ * `size` is off.
+ */
+export async function sizeOffTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const dropdown = getDropdown(await canvas.findByTestId('wrapper')) as HTMLElement
+    const list = getList(dropdown)
+
+    await userEvent.click(await canvas.findByTestId('trigger'))
+    await waitFor(() =>
+        expect(list.scrollHeight).toBeGreaterThan(list.clientHeight + 1),
+    )
+    await expect(dropdown.style.maxWidth).not.toBe('')
+
+    await userEvent.click(canvas.getByTestId('size-off'))
+    await sleep(300)
+    await expect(dropdown).toBeVisible()
+    await expectNotSquashed(dropdown)
+    await expect(dropdown.style.maxWidth).toBe('')
+    await expect(dropdown).toHaveNoViolations()
+}
+
+/**
+ * `size` goes off with the on-screen keyboard open, on a dropdown that covers
+ * the page: with the keyboard gone it covers the page again.
+ */
+export async function sizeOffOnScreenKeyboardTest({
+    canvasElement,
+}: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const dropdown = getDropdown(await canvas.findByTestId('wrapper')) as HTMLElement
+    const pageHeight = document.documentElement.clientHeight
+
+    await userEvent.click(await canvas.findByTestId('trigger'))
+    // the list has slid into place
+    await sleep(500)
+    await expect(dropdown.getBoundingClientRect().bottom).toBe(pageHeight)
+    const hideKeyboard = showOnScreenKeyboard(300, 100)
+    try {
+        await sleep(300)
+        await expect(dropdown.getBoundingClientRect().top).toBe(100)
+        await expect(dropdown.getBoundingClientRect().bottom).toBeLessThanOrEqual(400)
+        await userEvent.click(canvas.getByTestId('size-off'))
+        await sleep(100)
+    } finally {
+        hideKeyboard()
+    }
+    await sleep(300)
+    await expect(dropdown).toBeVisible()
+    await expect(dropdown.getBoundingClientRect().top).toBe(0)
+    await expect(dropdown.getBoundingClientRect().bottom).toBe(pageHeight)
+    await expect(dropdown).toHaveNoViolations()
+}
+
+/**
  * Opened from the trigger, the first item takes the focus, the arrows move it
  * through the items and Escape closes the dropdown and gives it back to the
  * trigger. `root` holds the dropdown: the document, or the shadow root of a
