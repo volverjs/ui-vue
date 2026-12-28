@@ -801,17 +801,17 @@ const {
 } = HintSlotFactory(propsDefaults, slots)
 const PasswordInputActions = VvInputTextActionsFactory(
     INPUT_TYPES.PASSWORD,
-    props,
+    propsDefaults,
     isDirty,
 )
 const NumberInputActions = VvInputTextActionsFactory(
     INPUT_TYPES.NUMBER,
-    props,
+    propsDefaults,
     isDirty,
 )
 const SearchInputActions = VvInputTextActionsFactory(
     INPUT_TYPES.SEARCH,
-    props,
+    propsDefaults,
     isDirty,
 )
 

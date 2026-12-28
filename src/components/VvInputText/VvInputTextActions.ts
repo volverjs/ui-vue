@@ -8,7 +8,7 @@ import VvIcon from '../VvIcon/VvIcon.vue'
 
 export default function VvInputTextActionsFactory(
     type: typeof INPUT_TYPES[keyof typeof INPUT_TYPES],
-    parentProps: VvInputTextPropsTypes,
+    parentProps: Readonly<Ref<VvInputTextPropsTypes>>,
     isDirty: Ref<boolean>,
 ): Component {
     return {
@@ -21,22 +21,16 @@ export default function VvInputTextActionsFactory(
         },
         setup() {
             const isDisabled = computed(() => {
-                return parentProps.disabled || parentProps.readonly
+                return parentProps.value.disabled || parentProps.value.readonly
             })
 
             return {
                 isDirty,
                 isDisabled,
-                labelStepUp: parentProps.labelStepUp,
-                labelStepDown: parentProps.labelStepDown,
-                labelShowPassword: parentProps.labelShowPassword,
-                labelHidePassword: parentProps.labelHidePassword,
-                labelClear: parentProps.labelClear,
-                iconShowPassword: parentProps.iconShowPassword,
-                iconHidePassword: parentProps.iconHidePassword,
             }
         },
         render() {
+            const props = parentProps.value
             let actions = null
             switch (type) {
                 case INPUT_TYPES.SEARCH: {
@@ -47,7 +41,7 @@ export default function VvInputTextActionsFactory(
                     actions = [
                         h(VvInputClearAction, {
                             disabled: this.isDisabled,
-                            label: this.labelClear,
+                            label: props.labelClear,
                             onClear,
                         }),
                     ]
@@ -59,10 +53,10 @@ export default function VvInputTextActionsFactory(
                         h(VvInputPasswordAction, {
                             disabled: this.isDisabled,
                             onTogglePassword,
-                            labelShow: this.labelShowPassword,
-                            labelHide: this.labelHidePassword,
-                            iconShow: this.iconShowPassword,
-                            iconHide: this.iconHidePassword,
+                            labelShow: props.labelShowPassword,
+                            labelHide: props.labelHidePassword,
+                            iconShow: props.iconShowPassword,
+                            iconHide: props.iconHidePassword,
                         }),
                     ]
                     break
@@ -74,9 +68,9 @@ export default function VvInputTextActionsFactory(
                             mode: 'up',
                             disabled:
 								this.isDisabled
-								|| (parentProps.max !== undefined
-								    && parentProps.modelValue === parentProps.max),
-                            label: this.labelStepUp,
+								|| (props.max !== undefined
+								    && props.modelValue === props.max),
+                            label: props.labelStepUp,
                             onStepUp,
                             onStepDown,
                         }),
@@ -84,9 +78,9 @@ export default function VvInputTextActionsFactory(
                             mode: 'down',
                             disabled:
 								this.isDisabled
-								|| (parentProps.min !== undefined
-								    && parentProps.modelValue === parentProps.min),
-                            label: this.labelStepDown,
+								|| (props.min !== undefined
+								    && props.modelValue === props.min),
+                            label: props.labelStepDown,
                             onStepUp,
                             onStepDown,
                         }),

@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- The buttons in a `VvInputText`, to show and hide a password, to step a number and to clear a search, take their labels and icons from the `defaults` of the plugin, as `loadingLabel` does, and follow them when they change with the language of the application. They read the props of the field alone, once, so an application in another language had "Show password" read out by a screen reader unless each field set `labelShowPassword`. The `LabelsFromDefaults` story of `InputText` changes the language of a field; it fails without the fix.
+
 ## [0.0.41] - 2026-12-28
 
 ### Fixed
