@@ -62,6 +62,26 @@ export async function ariaLabelTest({ canvasElement }: PlayAttributes) {
     await expect(element).toHaveNoViolations()
 }
 
+export async function labelsFromDefaultsTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    // the list is `vuedraggable`, loaded on demand: see `selectFromKeyboardTest`
+    await expect(
+        await canvas.findByRole('button', { name: 'Rimuovi' }, { timeout: 5000 }),
+    ).toBeVisible()
+    for (const name of ['Aggiungi', 'Sostituisci', 'Scarica', 'Attach']) {
+        await expect(canvas.getByRole('button', { name })).toBeVisible()
+    }
+
+    // a label set on the field wins
+    await userEvent.click(canvas.getByTestId('language'))
+    for (const name of ['Ajouter', 'Remplacer', 'Télécharger', 'Supprimer', 'Attach']) {
+        await expect(await canvas.findByRole('button', { name })).toBeVisible()
+    }
+
+    // accessibility
+    await expect(canvas.getByTestId('element')).toHaveNoViolations()
+}
+
 export async function invalidCaptureTest() {
     await expect(invalidPropWarnings('capture')).not.toHaveLength(0)
 }

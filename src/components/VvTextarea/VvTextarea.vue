@@ -34,7 +34,6 @@ const {
     icon,
     iconPosition,
     iconRemoveSuggestion,
-    labelRemoveSuggestion,
     label,
     modelValue,
     count,
@@ -358,7 +357,7 @@ export default {
                         type="button"
                         tabindex="-1"
                         class="cursor-pointer"
-                        :title="labelRemoveSuggestion"
+                        :title="propsDefaults.labelRemoveSuggestion"
                         @click.stop="onSuggestionRemove(value)"
                     >
                         <VvIcon v-bind="hasIconRemoveSuggestion" />

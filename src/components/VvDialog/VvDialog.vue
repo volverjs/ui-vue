@@ -7,6 +7,13 @@ const props = defineProps(VvDialogProps)
 
 const emit = defineEmits(VvDialogEvents)
 
+// props merged with volver defaults (now only for labels)
+const propsDefaults = useDefaults<typeof VvDialogProps>(
+    'VvDialog',
+    VvDialogProps,
+    props,
+)
+
 const dialogEl: Ref<HTMLDialogElement | undefined> = ref()
 
 // data
@@ -306,8 +313,8 @@ export default {
                         <span :id="hasTitleId">{{ title }}</span>
                         <button
                             type="button"
-                            :aria-label="labelClose"
-                            :title="labelClose"
+                            :aria-label="propsDefaults.labelClose"
+                            :title="propsDefaults.labelClose"
                             class="vv-dialog__close"
                             @click.passive="close"
                         />

@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import VvInputFile from '@/components/VvInputFile/VvInputFile.vue'
+import { INJECTION_KEY_VOLVER } from '@/constants'
 import { recordWarnings } from '@/test/warnings'
+import { Volver } from '@/Volver'
 import { argTypes, defaultArgs } from './InputFile.settings'
-import { ariaLabelTest, invalidCaptureTest } from './InputFile.test'
+import { ariaLabelTest, invalidCaptureTest, labelsFromDefaultsTest } from './InputFile.test'
 
 const meta: Meta = {
     title: 'Components/InputFile',
@@ -137,4 +139,46 @@ export const AriaLabel: Story = {
 		`,
     }),
     play: ariaLabelTest,
+}
+
+/**
+ * The buttons take their labels from the `defaults` of the plugin, and follow
+ * them when the language of the application changes.
+ */
+export const LabelsFromDefaults: Story = {
+    render: () => ({
+        components: { VvInputFile },
+        setup() {
+            const volver = new Volver({
+                defaults: {
+                    VvInputFile: {
+                        labelAdd: 'Aggiungi',
+                        labelReplace: 'Sostituisci',
+                        labelDownload: 'Scarica',
+                        labelRemove: 'Rimuovi',
+                    },
+                },
+            })
+            provide(INJECTION_KEY_VOLVER, volver)
+            function changeLanguage() {
+                volver.defaults.value = {
+                    VvInputFile: {
+                        labelAdd: 'Ajouter',
+                        labelReplace: 'Remplacer',
+                        labelDownload: 'Télécharger',
+                        labelRemove: 'Supprimer',
+                    },
+                }
+            }
+            const file = ref(new File(['file'], 'file.txt', { type: 'text/plain' }))
+            return { changeLanguage, file }
+        },
+        template: /* html */ `
+			<vv-input-file name="empty" label="Empty" drop-area />
+			<vv-input-file v-model="file" name="file" label="File" drop-area data-testId="element" />
+			<vv-input-file name="own" label="Own label" drop-area label-add="Attach" />
+			<button class="vv-button" @click="changeLanguage" data-testId="language">Language</button>
+		`,
+    }),
+    play: labelsFromDefaultsTest,
 }

@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import VvAlert from '@/components/VvAlert/VvAlert.vue'
+import { INJECTION_KEY_VOLVER } from '@/constants'
+import { Volver } from '@/Volver'
 import { argTypes, defaultArgs } from './Alert.settings'
-import { defaultTest } from './Alert.test'
+import { defaultTest, labelsFromDefaultsTest } from './Alert.test'
 
 const meta: Meta<typeof VvAlert> = {
     title: 'Components/Alert',
@@ -71,4 +73,30 @@ export const ContentOnly: Story = {
         ...defaultArgs,
         title: undefined,
     },
+}
+
+/**
+ * The close button takes its label from the `defaults` of the plugin, and
+ * follows it when the language of the application changes.
+ */
+export const LabelsFromDefaults: Story = {
+    render: () => ({
+        components: { VvAlert },
+        setup() {
+            const volver = new Volver({
+                defaults: { VvAlert: { closeLabel: 'Chiudi' } },
+            })
+            provide(INJECTION_KEY_VOLVER, volver)
+            function changeLanguage() {
+                volver.defaults.value = { VvAlert: { closeLabel: 'Fermer' } }
+            }
+            return { changeLanguage }
+        },
+        template: /* html */ `
+			<vv-alert title="Alert" dismissable data-testId="element" />
+			<vv-alert title="Own label" dismissable close-label="Dismiss" />
+			<button class="vv-button" @click="changeLanguage" data-testId="language">Language</button>
+        `,
+    }),
+    play: labelsFromDefaultsTest,
 }

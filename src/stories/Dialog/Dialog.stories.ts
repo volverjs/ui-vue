@@ -1,11 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import VvDialog from '@/components/VvDialog/VvDialog.vue'
+import { INJECTION_KEY_VOLVER } from '@/constants'
+import { Volver } from '@/Volver'
 import { argTypes, defaultArgs } from './Dialog.settings'
 import {
     closedByBrowserTest,
     defaultTest,
     keepOpenEscapeKeepAliveTest,
     keepOpenEscapeTest,
+    labelsFromDefaultsTest,
     openOnMountTest,
     reopenOnCloseTest,
 } from './Dialog.test'
@@ -252,4 +255,31 @@ export const ReopenOnClose: Story = {
 		`,
     }),
     play: reopenOnCloseTest,
+}
+
+/**
+ * The close button takes its label from the `defaults` of the plugin, and
+ * follows it when the language of the application changes.
+ */
+export const LabelsFromDefaults: Story = {
+    render: () => ({
+        components: { VvDialog },
+        setup() {
+            const volver = new Volver({
+                defaults: { VvDialog: { labelClose: 'Chiudi' } },
+            })
+            provide(INJECTION_KEY_VOLVER, volver)
+            function changeLanguage() {
+                volver.defaults.value = { VvDialog: { labelClose: 'Fermer' } }
+            }
+            return { changeLanguage, open: ref(true) }
+        },
+        template: /* html */ `
+			<vv-dialog v-model="open" title="Dialog" data-testId="element">
+				<button class="vv-button" @click="changeLanguage" data-testId="language">Language</button>
+			</vv-dialog>
+			<vv-dialog title="Own label" label-close="Dismiss" data-testId="own" />
+		`,
+    }),
+    play: labelsFromDefaultsTest,
 }

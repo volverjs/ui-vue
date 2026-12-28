@@ -297,9 +297,9 @@ const isPreviewSelectable = computed(
 
 const dropdAreaActionLabel = computed(() => {
     if (files.value.length === 0 || isMultiple.value) {
-        return props.labelAdd
+        return propsDefaults.value.labelAdd
     }
-    return props.labelReplace
+    return propsDefaults.value.labelReplace
 })
 
 const dropAreaActionIcon = computed(() => {
@@ -419,7 +419,7 @@ export default {
                                 v-if="hasIconDownload"
                                 type="button"
                                 class="vv-input-file__item-action"
-                                :title="labelDownload"
+                                :title="propsDefaults.labelDownload"
                                 @click.stop="onDownloadFile(file)"
                             >
                                 <VvIcon v-bind="hasIconDownload" />
@@ -434,7 +434,7 @@ export default {
                                 v-if="!readonly"
                                 type="button"
                                 class="vv-input-file__item-remove"
-                                :title="labelRemove"
+                                :title="propsDefaults.labelRemove"
                                 :disabled
                                 @click.stop="onRemoveIndex(index)"
                             />
