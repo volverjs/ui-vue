@@ -53,7 +53,6 @@ const {
     id,
     invalid,
     label,
-    labelRemoveSuggestion,
     loading,
     maxlength,
     minlength,
@@ -802,16 +801,19 @@ const {
 const PasswordInputActions = VvInputTextActionsFactory(
     INPUT_TYPES.PASSWORD,
     props,
+    propsDefaults,
     isDirty,
 )
 const NumberInputActions = VvInputTextActionsFactory(
     INPUT_TYPES.NUMBER,
     props,
+    propsDefaults,
     isDirty,
 )
 const SearchInputActions = VvInputTextActionsFactory(
     INPUT_TYPES.SEARCH,
     props,
+    propsDefaults,
     isDirty,
 )
 
@@ -977,7 +979,7 @@ export default {
                         type="button"
                         tabindex="-1"
                         class="cursor-pointer"
-                        :title="labelRemoveSuggestion"
+                        :title="propsDefaults.labelRemoveSuggestion"
                         @click.stop="onSuggestionRemove(value)"
                     >
                         <VvIcon v-bind="hasIconRemoveSuggestion" />

@@ -1,6 +1,20 @@
 import type { PlayAttributes } from '@/test/types'
-import { within } from 'storybook/test'
+import { userEvent, within } from 'storybook/test'
 import { expect } from '@/test/expect'
+
+export async function labelsFromDefaultsTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole('button', { name: 'Chiudi' })).toBeVisible()
+
+    await userEvent.click(canvas.getByTestId('language'))
+    await expect(await canvas.findByRole('button', { name: 'Fermer' })).toBeVisible()
+
+    // a label set on the alert wins
+    await expect(canvas.getByRole('button', { name: 'Dismiss' })).toBeVisible()
+
+    // check accessibility
+    await expect(canvas.getByTestId('element')).toHaveNoViolations()
+}
 
 export async function defaultTest({ canvasElement, args }: PlayAttributes) {
     const element = await within(canvasElement).findByTestId('element')

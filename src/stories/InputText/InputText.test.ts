@@ -53,6 +53,33 @@ function valueByType(type: InputType, mask?: string, id?: string) {
     }
 }
 
+/**
+ * The buttons of a field take their labels from the `defaults` of the plugin,
+ * and follow them when they change, as with the language of the application.
+ * A label set on the field wins.
+ */
+export async function labelsFromDefaultsTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole('button', { name: 'Mostra password' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Aumenta' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Diminuisci' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Svuota' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Reveal' })).toBeVisible()
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Mostra password' }))
+    await expect(await canvas.findByRole('button', { name: 'Nascondi password' })).toBeVisible()
+
+    await userEvent.click(canvas.getByTestId('language'))
+    await expect(await canvas.findByRole('button', { name: 'Masquer' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Reveal' })).toBeVisible()
+
+    // before the suggestions open: axe refuses the roles of their list
+    await expect(canvasElement).toHaveNoViolations()
+
+    await userEvent.click(canvas.getByLabelText('History'))
+    await expect(await canvas.findByTitle('Rimuovi suggerimento')).toBeVisible()
+}
+
 /** The clear action of a search comes and goes with the text. */
 export async function searchClearTest({ canvasElement }: PlayAttributes) {
     const canvas = within(canvasElement)
