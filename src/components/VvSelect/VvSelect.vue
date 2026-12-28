@@ -261,7 +261,7 @@ export default {
             <VvInputClearAction
                 v-if="isUnselectable && isDirty && propsDefaults.showClearAction"
                 input-type="select"
-                :label="labelClear"
+                :label="propsDefaults.labelClear"
                 :icon="iconClear"
                 @clear="onClear"
             />

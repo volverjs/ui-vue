@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
 import VvSelect from '@/components/VvSelect/VvSelect.vue'
+import { INJECTION_KEY_VOLVER } from '@/constants'
+import { Volver } from '@/Volver'
 import { argTypes, defaultArgs } from './Select.settings'
-import { ariaDescribedbyTest, ariaLabelTest, clearActionTest, defaultTest, multipleQuietTest } from './Select.test'
+import { ariaDescribedbyTest, ariaLabelTest, clearActionTest, defaultTest, labelsFromDefaultsTest, multipleQuietTest } from './Select.test'
 
 const meta: Meta<typeof VvSelect> = {
     title: 'Components/Select',
@@ -87,6 +89,34 @@ export const ClearAction: Story = {
     `,
     }),
     play: clearActionTest,
+}
+
+/**
+ * The clear action takes its label from the `defaults` of the plugin, and
+ * follows them when the language of the application changes.
+ */
+export const LabelsFromDefaults: Story = {
+    render: () => ({
+        components: { VvSelect },
+        setup() {
+            const volver = new Volver({
+                defaults: { VvSelect: { labelClear: 'Svuota' } },
+            })
+            provide(INJECTION_KEY_VOLVER, volver)
+            function changeLanguage() {
+                volver.defaults.value = { VvSelect: { labelClear: 'Vider' } }
+            }
+            return { changeLanguage, options: ['Option 1', 'Option 2'] }
+        },
+        template: /* html */ `
+			<div data-testId="element">
+				<vv-select model-value="Option 1" :options="options" name="select" label="Select" show-clear-action />
+				<vv-select model-value="Option 1" :options="options" name="own" label="Own label" show-clear-action label-clear="Reset" />
+				<button type="button" @click="changeLanguage" data-testId="language">Language</button>
+			</div>
+		`,
+    }),
+    play: labelsFromDefaultsTest,
 }
 
 /**

@@ -5,6 +5,9 @@ import VvCheckbox from '@/components/VvCheckbox/VvCheckbox.vue'
 import VvCombobox from '@/components/VvCombobox/VvCombobox.vue'
 import VvDialog from '@/components/VvDialog/VvDialog.vue'
 import VvInputText from '@/components/VvInputText/VvInputText.vue'
+import { INJECTION_KEY_VOLVER } from '@/constants'
+import { labelsFromDefaultsTest } from '@/stories/Select/Select.test'
+import { Volver } from '@/Volver'
 import { argTypes, defaultArgs } from './Combobox.settings'
 import {
     ariaDescribedbyTest,
@@ -240,6 +243,34 @@ export const ClearAction: Story = {
 		`,
     }),
     play: clearActionTest,
+}
+
+/**
+ * The clear action takes its label from the `defaults` of the plugin, and
+ * follows them when the language of the application changes.
+ */
+export const LabelsFromDefaults: Story = {
+    render: () => ({
+        components: { VvCombobox },
+        setup() {
+            const volver = new Volver({
+                defaults: { VvCombobox: { labelClear: 'Svuota' } },
+            })
+            provide(INJECTION_KEY_VOLVER, volver)
+            function changeLanguage() {
+                volver.defaults.value = { VvCombobox: { labelClear: 'Vider' } }
+            }
+            return { changeLanguage, options: ['Option 1', 'Option 2'] }
+        },
+        template: /* html */ `
+			<div data-testId="element">
+				<vv-combobox model-value="Option 1" :options="options" name="combobox" label="Combobox" show-clear-action />
+				<vv-combobox model-value="Option 1" :options="options" name="own" label="Own label" show-clear-action label-clear="Reset" />
+				<button type="button" @click="changeLanguage" data-testId="language">Language</button>
+			</div>
+		`,
+    }),
+    play: labelsFromDefaultsTest,
 }
 
 /**
