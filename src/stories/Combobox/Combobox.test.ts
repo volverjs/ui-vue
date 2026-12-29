@@ -138,6 +138,8 @@ export async function keyboardTest({ canvasElement }: PlayAttributes) {
     const element = await within(canvasElement).findByTestId('element')
     const combobox = element.querySelector('[role="combobox"]') as HTMLElement
     await expect(combobox).toHaveAttribute('aria-expanded', 'false')
+    // it opens a list, not a menu
+    await expect(combobox).toHaveAttribute('aria-haspopup', 'listbox')
 
     // Enter opens the list from the focused combobox
     combobox.focus()

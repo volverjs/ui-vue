@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.0.44] - 2026-12-29
+
+### Changed
+
+- `VvDropdown` takes `role="grid"`, for a list whose entries hold a button of their own, which an option of a `listbox` cannot: a `VvDropdownOption` is then a `row`, its content goes in elements with `role="gridcell"`, and a `VvButton` in it is a button, where in a menu it is an item that closes it. The `GridRole` story of `Dropdown` shows one. `VvDropdown` also exposes `expanded`, and keeps an `aria-labelledby` set on it when its trigger has no `id`; it dropped the attribute.
+
+### Fixed
+
+- The suggestions of a `VvInputText` and of a `VvTextarea` have the roles a screen reader expects: a grid named as the field, a row for each suggestion, and the button that removes a stored one in a cell of its own. They were a `menu` with no item in it. The keys and the look do not change: the arrows go through the suggestions and their buttons as before. While the suggestions are open a query by label, as `getByLabelText`, finds the grid next to the field: `getByRole` tells them apart. The `SuggestionsRoles` story of `InputText` and the `LabelsFromDefaults` one of `Textarea` fail without the fix.
+- A `VvIcon` that changes while it is on the page loads its new `src`, or draws its new `svg`, as one just mounted does: it read them once, so an icon of its own for a password shown and hidden, or for a language, was not drawn after the change. An answer that comes late, for the icon it was before, is dropped: it was registered under the name of the new one, for every other icon with that name too. While a page renders on a server, an icon that cannot be fetched no longer leaves an unhandled rejection, which can end the process of Node: the browser asks for it again, and reports it. The `IconChange` and `IconChangeWhileLoading` stories of `Icon` fail without the fix.
+- The field of a `VvCombobox`, as the trigger of any `VvDropdown` with `role="listbox"`, says that it opens a list: its `aria-haspopup` is `listbox`. It was `true`, which stands for a menu.
+
 ## [0.0.43] - 2026-12-28
 
 ### Fixed

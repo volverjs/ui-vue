@@ -5,6 +5,7 @@ import VvButton from '@/components/VvButton/VvButton.vue'
 import VvDialog from '@/components/VvDialog/VvDialog.vue'
 import VvDropdown from '@/components/VvDropdown/VvDropdown.vue'
 import VvDropdownAction from '@/components/VvDropdown/VvDropdownAction.vue'
+import VvDropdownItem from '@/components/VvDropdown/VvDropdownItem.vue'
 import VvDropdownOptgroup from '@/components/VvDropdown/VvDropdownOptgroup.vue'
 import VvDropdownOption from '@/components/VvDropdown/VvDropdownOption.vue'
 import VvIcon from '@/components/VvIcon/VvIcon.vue'
@@ -23,6 +24,7 @@ import {
     enterOnItemTest,
     expandEventsTest,
     flipNearViewportBottomTest,
+    gridRoleTest,
     idClearedTest,
     keyboardNavigationTest,
     longListNearViewportBottomTest,
@@ -1198,6 +1200,43 @@ export const CloseRequest: Story = {
 export const CloseRequestUnsupported: Story = {
     ...CloseRequest,
     play: closeRequestUnsupportedTest,
+}
+
+/**
+ * A grid, for entries that hold a button of their own, which stays a button
+ * and leaves the dropdown open. Turned into a menu while it is open, the same
+ * entry is an item of the menu, and closes it.
+ */
+export const GridRole: Story = {
+    render: () => ({
+        components: { VvDropdown, VvDropdownAction, VvDropdownItem, VvButton },
+        setup() {
+            const role = ref('grid')
+            const cellRole = computed(() => role.value === 'grid' ? 'gridcell' : undefined)
+            return { role, cellRole }
+        },
+        template: /* html */ `
+			<vv-dropdown :role="role" aria-label="Files">
+				<vv-button data-testId="trigger" label="Toggle dropdown" />
+				<template #before>
+					<button type="button" data-testId="menu" @click="role = 'menu'">Turn into a menu</button>
+				</template>
+				<template #items>
+					<vv-dropdown-item>
+						<div :role="cellRole">File</div>
+						<div :role="cellRole"><vv-button label="Pin" /></div>
+						<div :role="cellRole">
+							<vv-dropdown>
+								<vv-button label="More" />
+								<template #items><vv-dropdown-action>Rename</vv-dropdown-action></template>
+							</vv-dropdown>
+						</div>
+					</vv-dropdown-item>
+				</template>
+			</vv-dropdown>
+		`,
+    }),
+    play: gridRoleTest,
 }
 
 /**

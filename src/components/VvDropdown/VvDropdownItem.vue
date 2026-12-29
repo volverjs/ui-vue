@@ -5,7 +5,7 @@ const props = defineProps(VvDropdownItemProps)
 
 const { role, expanded, onAction } = useInjectedDropdownItem()
 const element = ref(null)
-useDropdownProvideAction({ expanded, onAction })
+useDropdownProvideAction({ itemRole: role, expanded, onAction })
 const { focused } = useFocus(element)
 const { focused: focusedWithin } = useFocusWithin(element)
 

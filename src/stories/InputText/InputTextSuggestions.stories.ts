@@ -14,6 +14,7 @@ import {
     noStorageKeyTest,
     storageKeyChangeTest,
     suggestionsEscapeTest,
+    suggestionsRolesTest,
     suggestionsTabOutTest,
 } from './InputText.test'
 
@@ -124,6 +125,29 @@ export const SuggestionsTabOut: Story = {
         `,
     }),
     play: suggestionsTabOutTest,
+}
+
+/**
+ * What a screen reader finds in the open suggestions: a grid named as the
+ * field, with the button that removes a stored suggestion in its own cell.
+ */
+export const SuggestionsRoles: Story = {
+    render: () => ({
+        components: { VvInputText },
+        setup() {
+            // stored before the field mounts and reads it
+            localStorage.setItem('suggestions-roles', '["Lorem"]')
+            return { suggestions: ['Apple'] }
+        },
+        template: /* html */ `
+            <div style="min-height: 240px">
+                <vv-input-text type="text" name="fruit" label="Fruit" storage-key="suggestions-roles" :suggestions="suggestions" />
+                <span id="suggestions-roles-name">Named elsewhere</span>
+                <vv-input-text type="text" name="elsewhere" aria-labelledby="suggestions-roles-name" :suggestions="suggestions" />
+            </div>
+        `,
+    }),
+    play: suggestionsRolesTest,
 }
 
 export const BothSuggestions: Story = {

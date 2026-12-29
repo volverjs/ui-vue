@@ -619,7 +619,8 @@ const hasAriaLabelledby = computed(() => {
 })
 const referenceAria = computed(() => ({
     'aria-controls': hasId.value,
-    'aria-haspopup': true,
+    // `true` stands for a menu
+    'aria-haspopup': props.role === DropdownRole.menu || props.role,
     'aria-expanded': expanded.value,
 }))
 
@@ -871,6 +872,8 @@ defineExpose({
     focusNext,
     /** Focus the previous focusable element */
     focusPrev,
+    /** Whether the dropdown is open */
+    expanded,
     /** The dropdown has custom position */
     customPosition: hasCustomPosition,
     /** True while `Esc` gives the focus back: a field that opens the dropdown on focus stays closed */
@@ -881,28 +884,29 @@ defineExpose({
 const hovered = useElementHover(floatingEl)
 
 // the dropdown this one is nested in, read before this one provides its own
-const { onAction: onParentAction } = useInjectedDropdownItem()
+const { role: parentItemRole, onAction: onParentAction }
+    = useInjectedDropdownItem()
 // placed inside an item of another menu, this dropdown keeps the role that
 // item gives to the actions in it, but only its own items close a menu: a
 // button in its trigger, `before` or `after` closed the outer one
 const { expanded: itemExpanded, onAction: onItemAction }
     = useInjectedDropdownAction()
 if (onItemAction) {
-    useDropdownProvideAction({ expanded: itemExpanded })
+    useDropdownProvideAction({ itemRole: parentItemRole, expanded: itemExpanded })
 }
 /**
  * An item of a menu has run: the menu closes, as a menu does, where it stayed
  * open over the view the item had opened unless each click called `hide`.
  * The focus, if it was on the item, goes back to the trigger as on `Esc`; one
  * the item moved elsewhere stays there. A nested menu closes the one it is
- * nested in too. A listbox leaves closing to the field that owns it, and
- * `keepOpen` keeps the dropdown open on an item as on a click outside.
+ * nested in too. A listbox or a grid leaves closing to the field that owns it,
+ * and `keepOpen` keeps the dropdown open on an item as on a click outside.
  */
 function onAction() {
     if (
         !expanded.value
         || props.keepOpen
-        || role.value === DropdownRole.listbox
+        || role.value !== DropdownRole.menu
     ) {
         return
     }
@@ -1165,7 +1169,7 @@ export default {
                 ref="listEl"
                 :tabindex="!expanded ? -1 : undefined"
                 :role="role"
-                :aria-labelledby="hasAriaLabelledby"
+                :aria-labelledby="hasAriaLabelledby ?? (attrs['aria-labelledby'] as string | undefined)"
                 class="vv-dropdown__list"
                 @mousedown="onMousedownList"
             >

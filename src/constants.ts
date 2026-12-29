@@ -66,11 +66,13 @@ export enum ActionRoles {
 export enum DropdownRole {
     listbox = 'listbox',
     menu = 'menu',
+    grid = 'grid',
 }
 
 export enum DropdownItemRole {
     option = 'option',
     presentation = 'presentation',
+    row = 'row',
 }
 
 export enum AlertRole {
@@ -107,7 +109,7 @@ export type DropdownTriggerState = {
     expanded?: Ref<boolean>
     aria?: Ref<{
         'aria-controls': string
-        'aria-haspopup': boolean
+        'aria-haspopup': boolean | `${DropdownRole}`
         'aria-expanded': boolean
     }>
 }
@@ -128,7 +130,7 @@ export const INJECTION_KEY_DROPDOWN_ITEM = Symbol.for(
 ) as InjectionKey<DropdownItemState>
 
 export type DropdownActionState = {
-    role?: Ref<`${ActionRoles}`>
+    role?: Ref<`${ActionRoles}` | undefined>
     expanded?: Ref<boolean>
     /** Closes the menu once the action has run */
     onAction?: () => void

@@ -28,15 +28,18 @@ const provider = computed(() => {
     return props.provider || volver?.iconsProvider
 })
 
+// compose Iconify icon name format
+const iconName = computed(
+    () => `@${provider.value}:${props.prefix}:${props.name ?? ''}`,
+)
+
 // icon name
 const icon = computed(() => {
     const name = props.name ?? ''
-    // compose Iconify icon name format
-    const iconName = `@${provider.value}:${props.prefix}:${name}`
 
     // Check if icon with prefix and provider exist
-    if (iconLoaded(iconName)) {
-        return iconName
+    if (iconLoaded(iconName.value)) {
+        return iconName.value
     }
 
     // Check if icon exist into any collection
@@ -69,13 +72,14 @@ function getSvgContent(svg: string): SVGSVGElement | null {
 
 /**
  * Add icon to current Iconify provider
+ * @param {string} name
  * @param {string} svg
  */
-function addIconFromSvg(svg: string) {
+function addIconFromSvg(name: string, svg: string) {
     const svgContentEl = getSvgContent(svg)
     const svgContent = svgContentEl?.innerHTML.trim() || ''
     if (svgContentEl && svgContent) {
-        addIcon(`@${provider.value}:${props.prefix}:${props.name}`, {
+        addIcon(name, {
             body: svgContent,
             // Set height and width from svg content
             height: svgContentEl.viewBox.baseVal.height,
@@ -84,31 +88,44 @@ function addIconFromSvg(svg: string) {
     }
 }
 
-if (volver) {
-    if (
-        props.src
-        && !iconLoaded(`@${provider.value}:${props.prefix}:${props.name}`)
-    ) {
-        show.value = false
-        volver
-            .fetchIcon(props.src)
-            .then((svg?: string) => {
-                if (svg) {
-                    addIconFromSvg(svg)
-                }
-                // restore visibility even if jsdom is unavailable in SSR
-                show.value = true
+// An icon can change while it is on the page. The answer for the one it was
+// before draws nothing: it was registered under the name of the new one.
+watch(
+    [iconName, () => props.src, () => props.svg],
+    ([name, src, svg], _previous, onCleanup) => {
+        show.value = true
+        if (volver && src && !iconLoaded(name)) {
+            let isCurrent = true
+            onCleanup(() => {
+                isCurrent = false
             })
-            .catch((e) => {
-                show.value = true
-                throw new Error(`Error during fetch icon: ${e?.message}`)
-            })
-    }
-}
-
-if (props.svg) {
-    addIconFromSvg(props.svg)
-}
+            show.value = false
+            volver
+                .fetchIcon(src)
+                .then((content?: string) => {
+                    if (!isCurrent) {
+                        return
+                    }
+                    if (content) {
+                        addIconFromSvg(name, content)
+                    }
+                    // restore visibility even if jsdom is unavailable in SSR
+                    show.value = true
+                })
+                .catch((e) => {
+                    if (!isCurrent) {
+                        return
+                    }
+                    show.value = true
+                    throw new Error(`Error during fetch icon: ${e?.message}`)
+                })
+        }
+        if (svg) {
+            addIconFromSvg(name, svg)
+        }
+    },
+    { immediate: true },
+)
 </script>
 
 <script lang="ts">
