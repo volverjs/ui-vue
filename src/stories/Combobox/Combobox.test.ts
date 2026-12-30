@@ -498,7 +498,8 @@ export async function pressInDropdownSlotsTest({ canvasElement }: PlayAttributes
 
 /**
  * A button in a slot of the field is a button of its own, not the one that opens
- * the list: it says nothing of the list, and a click on it does not open it.
+ * the list: it says nothing of the list, and a click on one before or after the
+ * field does not open it. One in `value` is in the field, which its click reaches.
  */
 export async function actionsInSlotsTest({ canvasElement }: PlayAttributes) {
     const canvas = within(canvasElement)
@@ -517,16 +518,18 @@ export async function actionsInSlotsTest({ canvasElement }: PlayAttributes) {
     }
 
     await expectNoTrigger()
-    const [before, , after] = buttons
+    const [before, value, after] = buttons
     await userEvent.click(before)
+    await expect(combobox).toHaveAttribute('aria-expanded', 'false')
     await userEvent.click(after)
     await expect(canvas.getByTestId('clicks')).toHaveTextContent('1')
     await expect(combobox).toHaveAttribute('aria-expanded', 'false')
 
-    await userEvent.click(combobox)
+    await userEvent.click(value)
     await expect(combobox).toHaveAttribute('aria-expanded', 'true')
     await expect(combobox).toHaveAttribute('aria-haspopup', 'listbox')
     await expectNoTrigger()
+    await expect(element).toHaveNoViolations()
 }
 
 /**
