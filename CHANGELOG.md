@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.0.45] - 2026-12-30
+
+### Fixed
+
+- "Done" on the keyboard of an iPhone leaves the list of a `VvCombobox` with `searchable` open after a finger that pulled a list already at its end, too. That pull scrolls nothing, and the field took the finger for one still on the screen until the next press, so "Done" closed the list. The `OnScreenKeyboard` story of `Combobox` fails without the fix.
+- A `VvButton`, or any `VvAction`, in the `before`, `after`, `value` or `placeholder` slot of a `VvCombobox` is a button of its own. It was taken for the one that opens the list: a screen reader announced it so, from its `aria-haspopup`, `aria-expanded` and `aria-controls`, it looked pressed while the list was open, and with no `click` listener a click on one in `before` or `after` opened the list. The field alone opens it now: a button beside it that did so with no listener does no more. One in `value` or `placeholder` is in the field, which its click still reaches: `@click.stop` keeps the list closed. The `ActionsInSlots` story of `Combobox` fails without the fix.
+
 ## [0.0.44] - 2026-12-29
 
 ### Changed
