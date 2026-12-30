@@ -5,6 +5,7 @@ import type { Option } from '../../types/generic'
 import { toRefs } from 'vue'
 import { useVvComboboxProps } from '.'
 import { DropdownRole } from '../../constants'
+import DropdownTriggerBoundary from '../common/DropdownTriggerBoundary'
 import HintSlotFactory from '../common/HintSlot'
 import VvInputClearAction from '../common/VvInputClearAction'
 import VvAvatar from '../VvAvatar/VvAvatar.vue'
@@ -159,9 +160,14 @@ let isControlPressed = false
 /** True from a press anywhere on the page to its end. */
 let isPressed = false
 useEventListener(
-    ['pointerdown', 'pointercancel', 'mousedown', 'mouseup', 'keydown'],
+    ['pointerdown', 'pointerup', 'pointercancel', 'mousedown', 'mouseup', 'keydown'],
     (e: Event) => {
         isPressed = e.type === 'pointerdown' || e.type === 'mousedown'
+        // the only event at the end of a touch that `VvDropdown` keeps from
+        // scrolling; the focus leaves a disabled control after it
+        if (e.type === 'pointerup') {
+            return
+        }
         const isInside
             = expanded.value
                 && e.composedPath().includes(wrapperEl.value as EventTarget)
@@ -181,6 +187,7 @@ useEventListener(wrapperEl, 'focusout', (e: FocusEvent) => {
     // needs no keyboard: the list stays open, with more items in sight
     if (
         !isPressed
+        && !isControlPressed
         && !e.relatedTarget
         && e.target === inputSearchEl.value
         && expanded.value
@@ -915,98 +922,101 @@ export default {
                     >
                 </template>
                 <template #default="{ aria }">
-                    <div v-if="$slots.before" class="vv-select__input-before">
-                        <!-- @slot Slot before input -->
-                        <slot name="before" v-bind="slotProps" />
-                    </div>
-                    <div class="vv-select__inner">
-                        <VvIcon v-if="hasIconBefore" v-bind="hasIconBefore" class="vv-select__icon" />
-                        <!--
-                            A `role="combobox"` needs an accessible name, and
-                            this is where it comes from. Three notes, in the
-                            order they bite:
-
-                            `aria-labelledby` mirrors the `v-if` on the <label>
-                            above and has to keep mirroring it: bound
-                            unconditionally it pointed at an id that is not in
-                            the document whenever no `label` was given, which
-                            left the control anonymous while looking named. It
-                            reads the raw `label` prop, exactly as the <label>
-                            does, and not `propsDefaults.label`.
-
-                            An explicit `ariaLabelledby` wins over that, since
-                            passing it is a deliberate override. Falsy and not
-                            nullish: Vue keeps an empty string and renders a
-                            bare `aria-labelledby`, which is the same empty
-                            reference this whole block exists to avoid.
-
-                            These are props and not attributes because an
-                            attribute would land on the block: see the note on
-                            `AriaProps` in ../../props.
-                        -->
-                        <div
-                            ref="inputEl" v-bind="aria" class="vv-select__input" role="combobox"
-                            :aria-controls="hasDropdownId" :aria-expanded="expanded"
-                            :aria-label="ariaLabel || undefined"
-                            :aria-labelledby="ariaLabelledby || (label ? hasLabelId : undefined)"
-                            :aria-describedby="hasDescribedby"
-                            :aria-errormessage="hasInvalidLabelOrSlot ? hasHintId : undefined" :tabindex="hasTabindex"
-                            @click.passive="onClickInput"
-                            @keydown="onKeydownInput"
-                        >
-                            <!-- @slot Slot for value customization -->
-                            <slot v-if="hasValue" name="value" v-bind="{ selectedOptions, onInput }">
-                                <div v-if="!badges" class="vv-select__value">
-                                    <template v-if="selectedItem">
-                                        <span v-if="selectedItem.hasMedia" class="vv-select__value-media">
-                                            <ItemAvatar :item="selectedItem" modifiers="surface sm" />
-                                        </span>
-                                        <span class="vv-select__value-title">{{ selectedItem.label }}</span>
-                                        <span v-if="selectedItem.description" class="vv-select__value-description">
-                                            {{ selectedItem.description }}
-                                        </span>
-                                    </template>
-                                    <template v-else>
-                                        {{ hasValue }}
-                                    </template>
-                                </div>
-                                <VvBadge
-                                    v-for="(option, index) in selectedOptions" v-else :key="index"
-                                    :modifiers="badgeModifiers" class="vv-select__badge"
-                                >
-                                    <span
-                                        v-if="hasItemKeys && selectedItems[index]?.hasMedia"
-                                        class="vv-select__badge-media"
-                                    >
-                                        <ItemAvatar :item="selectedItems[index]" modifiers="surface sm" />
-                                    </span>
-                                    {{ getOptionLabel(option) }}
-                                    <button
-                                        v-if="isUnselectable" :aria-label="propsDefaults.deselectActionLabel"
-                                        type="button" @click.stop="onInput(option)"
-                                    >
-                                        <VvIcon name="close" />
-                                    </button>
-                                </VvBadge>
-                            </slot>
-                            <slot v-else name="placeholder">
-                                {{ placeholder }}
-                            </slot>
+                    <!-- the field opens the list, not a button in its slots -->
+                    <DropdownTriggerBoundary>
+                        <div v-if="$slots.before" class="vv-select__input-before">
+                            <!-- @slot Slot before input -->
+                            <slot name="before" v-bind="slotProps" />
                         </div>
-                        <VvIcon
-                            v-if="hasIconAfter" v-bind="hasIconAfter"
-                            class="vv-select__icon vv-select__icon-after"
+                        <div class="vv-select__inner">
+                            <VvIcon v-if="hasIconBefore" v-bind="hasIconBefore" class="vv-select__icon" />
+                            <!--
+                                A `role="combobox"` needs an accessible name, and
+                                this is where it comes from. Three notes, in the
+                                order they bite:
+
+                                `aria-labelledby` mirrors the `v-if` on the <label>
+                                above and has to keep mirroring it: bound
+                                unconditionally it pointed at an id that is not in
+                                the document whenever no `label` was given, which
+                                left the control anonymous while looking named. It
+                                reads the raw `label` prop, exactly as the <label>
+                                does, and not `propsDefaults.label`.
+
+                                An explicit `ariaLabelledby` wins over that, since
+                                passing it is a deliberate override. Falsy and not
+                                nullish: Vue keeps an empty string and renders a
+                                bare `aria-labelledby`, which is the same empty
+                                reference this whole block exists to avoid.
+
+                                These are props and not attributes because an
+                                attribute would land on the block: see the note on
+                                `AriaProps` in ../../props.
+                            -->
+                            <div
+                                ref="inputEl" v-bind="aria" class="vv-select__input" role="combobox"
+                                :aria-controls="hasDropdownId" :aria-expanded="expanded"
+                                :aria-label="ariaLabel || undefined"
+                                :aria-labelledby="ariaLabelledby || (label ? hasLabelId : undefined)"
+                                :aria-describedby="hasDescribedby"
+                                :aria-errormessage="hasInvalidLabelOrSlot ? hasHintId : undefined" :tabindex="hasTabindex"
+                                @click.passive="onClickInput"
+                                @keydown="onKeydownInput"
+                            >
+                                <!-- @slot Slot for value customization -->
+                                <slot v-if="hasValue" name="value" v-bind="{ selectedOptions, onInput }">
+                                    <div v-if="!badges" class="vv-select__value">
+                                        <template v-if="selectedItem">
+                                            <span v-if="selectedItem.hasMedia" class="vv-select__value-media">
+                                                <ItemAvatar :item="selectedItem" modifiers="surface sm" />
+                                            </span>
+                                            <span class="vv-select__value-title">{{ selectedItem.label }}</span>
+                                            <span v-if="selectedItem.description" class="vv-select__value-description">
+                                                {{ selectedItem.description }}
+                                            </span>
+                                        </template>
+                                        <template v-else>
+                                            {{ hasValue }}
+                                        </template>
+                                    </div>
+                                    <VvBadge
+                                        v-for="(option, index) in selectedOptions" v-else :key="index"
+                                        :modifiers="badgeModifiers" class="vv-select__badge"
+                                    >
+                                        <span
+                                            v-if="hasItemKeys && selectedItems[index]?.hasMedia"
+                                            class="vv-select__badge-media"
+                                        >
+                                            <ItemAvatar :item="selectedItems[index]" modifiers="surface sm" />
+                                        </span>
+                                        {{ getOptionLabel(option) }}
+                                        <button
+                                            v-if="isUnselectable" :aria-label="propsDefaults.deselectActionLabel"
+                                            type="button" @click.stop="onInput(option)"
+                                        >
+                                            <VvIcon name="close" />
+                                        </button>
+                                    </VvBadge>
+                                </slot>
+                                <slot v-else name="placeholder">
+                                    {{ placeholder }}
+                                </slot>
+                            </div>
+                            <VvIcon
+                                v-if="hasIconAfter" v-bind="hasIconAfter"
+                                class="vv-select__icon vv-select__icon-after"
+                            />
+                        </div>
+                        <!-- a press on it leaves the focus in the open list, which closed -->
+                        <VvInputClearAction
+                            v-if="isUnselectable && isDirty && propsDefaults.showClearAction" input-type="select"
+                            :label="propsDefaults.labelClear" :icon="iconClear" @mousedown.prevent @clear="onClear"
                         />
-                    </div>
-                    <!-- a press on it leaves the focus in the open list, which closed -->
-                    <VvInputClearAction
-                        v-if="isUnselectable && isDirty && propsDefaults.showClearAction" input-type="select"
-                        :label="propsDefaults.labelClear" :icon="iconClear" @mousedown.prevent @clear="onClear"
-                    />
-                    <div v-if="$slots.after" class="vv-select__input-after">
-                        <!-- @slot Slot after input -->
-                        <slot name="after" v-bind="slotProps" />
-                    </div>
+                        <div v-if="$slots.after" class="vv-select__input-after">
+                            <!-- @slot Slot after input -->
+                            <slot name="after" v-bind="slotProps" />
+                        </div>
+                    </DropdownTriggerBoundary>
                 </template>
                 <template #items>
                     <template v-if="!disabled && filteredOptions?.length">
