@@ -461,6 +461,19 @@ export async function pressInDropdownSlotsTest({ canvasElement }: PlayAttributes
         await expect(combobox).toHaveAttribute('aria-expanded', 'true')
         await expect(search()).toHaveFocus()
     }
+    // on a phone the focus moves once the finger is lifted, with the keyboard
+    // open: it is no "Done", which would leave the search for the field
+    const hideKeyboard = showOnScreenKeyboard(300)
+    try {
+        await pressDisabled()
+        await fireEvent.pointerUp(disabled)
+        search()?.blur()
+        await sleep(200)
+        await expect(combobox).toHaveAttribute('aria-expanded', 'true')
+        await expect(search()).toHaveFocus()
+    } finally {
+        hideKeyboard()
+    }
     // a focus that leaves the field after the press is let go: after a touch
     // that turns into a scroll, a key, or the release of the mouse
     for (const [start, end] of [
@@ -481,6 +494,42 @@ export async function pressInDropdownSlotsTest({ canvasElement }: PlayAttributes
             expect(dropdown.className).not.toContain('enter-active'),
         )
     }
+}
+
+/**
+ * A button in a slot of the field is a button of its own, not the one that opens
+ * the list: it says nothing of the list, and a click on one before or after the
+ * field does not open it. One in `value` is in the field, which its click reaches.
+ */
+export async function actionsInSlotsTest({ canvasElement }: PlayAttributes) {
+    const canvas = within(canvasElement)
+    const element = await canvas.findByTestId('element')
+    const combobox = element.querySelector('[role="combobox"]') as HTMLElement
+    const buttons = ['Before', 'Value', 'After'].map(name =>
+        within(element).getByRole('button', { name }),
+    )
+    const expectNoTrigger = async () => {
+        for (const button of buttons) {
+            await expect(button).not.toHaveAttribute('aria-controls')
+            await expect(button).not.toHaveAttribute('aria-haspopup')
+            await expect(button).not.toHaveAttribute('aria-expanded')
+            await expect(button).not.toHaveClass('pressed')
+        }
+    }
+
+    await expectNoTrigger()
+    const [before, value, after] = buttons
+    await userEvent.click(before)
+    await expect(combobox).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(after)
+    await expect(canvas.getByTestId('clicks')).toHaveTextContent('1')
+    await expect(combobox).toHaveAttribute('aria-expanded', 'false')
+
+    await userEvent.click(value)
+    await expect(combobox).toHaveAttribute('aria-expanded', 'true')
+    await expect(combobox).toHaveAttribute('aria-haspopup', 'listbox')
+    await expectNoTrigger()
+    await expect(element).toHaveNoViolations()
 }
 
 /**
@@ -701,10 +750,13 @@ export async function pressOnMobileBackdropTest({ canvasElement }: PlayAttribute
 
 /**
  * Moves a finger on `target` to each of the `distances` in turn, in pixels above
- * where it touched, and tells whether the last move may scroll. A plain event:
- * Firefox and Safari on a computer have no `TouchEvent`.
+ * where it touched, lifts it, and tells whether the last move may scroll. A plain
+ * event: Firefox and Safari on a computer have no `TouchEvent`. A touch that
+ * scrolls ends with a `pointercancel`, one held back with a `pointerup` alone,
+ * as neither sends the events of the mouse.
  */
 function swipeUp(target: Element, ...distances: number[]) {
+    fireEvent.pointerDown(target, { pointerType: 'touch' })
     const touchAt = (type: string, clientY: number) =>
         target.dispatchEvent(
             Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
@@ -712,15 +764,18 @@ function swipeUp(target: Element, ...distances: number[]) {
             }),
         )
     touchAt('touchstart', 200)
-    return distances.map(distance => touchAt('touchmove', 200 - distance)).at(-1)
+    const mayScroll = distances.map(distance => touchAt('touchmove', 200 - distance)).at(-1)
+    fireEvent[mayScroll ? 'pointerCancel' : 'pointerUp'](target, { pointerType: 'touch' })
+    return mayScroll
 }
 
 /**
  * On a phone the list that covers the page ends above the on-screen keyboard,
  * keeps its scroll as the keyboard moves, and a finger that moves on it does not
  * scroll the page behind. "Done" on the keyboard takes the focus out of the
- * search, to nothing: the list stays open, with the focus in the field. A press
- * on the backdrop still closes it, and takes the focus away.
+ * search, to nothing: the list stays open, with the focus in the field, after a
+ * finger that scrolled nothing too. A press on the backdrop still closes it, and
+ * takes the focus away.
  */
 export async function onScreenKeyboardTest({ canvasElement }: PlayAttributes) {
     const element = await within(canvasElement).findByTestId('element')
@@ -758,6 +813,7 @@ export async function onScreenKeyboardTest({ canvasElement }: PlayAttributes) {
         await expect(swipeUp(list.lastElementChild as Element, 50, 40)).toBe(true)
         await expect(swipeUp(search(), -50)).toBe(false)
 
+        // the last finger found the list at its end, and scrolled nothing
         search().blur()
         await sleep(100)
         await expect(combobox).toHaveAttribute('aria-expanded', 'true')

@@ -232,7 +232,9 @@ for async filtering. A single choice closes the list and gives the focus back to
 stays closed with `autoOpen` too. It renders a `VvSelect` when `native` is true. Slots: `option`
 (`{ option, selectedOptions, selected, disabled, description, avatar, icon }`), `option-group`,
 `value`, `placeholder`, `no-results`, `no-options`, `dropdown::before`, `dropdown::after`,
-`before`, `after` and the hint family.
+`before`, `after` and the hint family. The field alone opens the list: a `VvButton` in `before`
+or `after`, as one that plays the voice chosen, does only what its own `click` does. One in `value`
+or `placeholder` is in the field, which opens on its click too, unless that has `@click.stop`.
 
 A picker of records draws each option as an item through three more keys, path or function like
 the others: `descriptionKey` (a second line, searched too), `avatarKey` (the image of a `VvAvatar`

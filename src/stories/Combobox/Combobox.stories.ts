@@ -10,6 +10,7 @@ import { labelsFromDefaultsTest } from '@/stories/Select/Select.test'
 import { Volver } from '@/Volver'
 import { argTypes, defaultArgs } from './Combobox.settings'
 import {
+    actionsInSlotsTest,
     ariaDescribedbyTest,
     ariaLabelTest,
     arrowsInLongListTest,
@@ -593,6 +594,28 @@ export const PressInDropdownSlots: Story = {
 		`,
     }),
     play: pressInDropdownSlotsTest,
+}
+
+/**
+ * Buttons in the slots of the field, as one that plays the voice chosen: only
+ * the field opens the list, and only the field says so.
+ */
+export const ActionsInSlots: Story = {
+    render: args => ({
+        components: { VvButton, VvCombobox },
+        setup() {
+            return { args, clicks: ref(0), inputValue: ref(args.options?.[0]) }
+        },
+        template: /* html */ `
+			<vv-combobox v-bind="args" v-model="inputValue" data-testId="element">
+				<template #before><vv-button label="Before" /></template>
+				<template #value><vv-button label="Value" /></template>
+				<template #after><vv-button label="After" @click="clicks++" /></template>
+			</vv-combobox>
+			<div>Clicks: <span data-testId="clicks">{{ clicks }}</span></div>
+		`,
+    }),
+    play: actionsInSlotsTest,
 }
 
 /**
